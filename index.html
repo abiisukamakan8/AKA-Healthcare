@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f9"><meta name="description" content="Simulasi alokasi pasien dengan 0/1 knapsack.">
+  <title>Alokasi Pasien — 0/1 Knapsack</title><link rel="stylesheet" href="style.css"><script src="script.js" defer></script>
+</head>
+<body>
+  <header class="hero"><div class="hero-copy">
+    <h1>Alokasi pasien berdasarkan kapasitas bed-day dan prioritas</h1>
+    <p>Atur kapasitas rawat, pilih algoritma, lalu bandingkan alokasi dan waktu penyelesaian.</p>
+  </div></header>
+  <main class="layout">
+    <aside class="controls" aria-label="Pengaturan simulasi">
+      <h2>Atur simulasi</h2>
+      <form id="settingsForm">
+        <div class="form-field"><label for="method">Algoritma solusi</label><select id="method"><option value="iterative">Iteratif · bottom-up</option><option value="recursive">Rekursif · memoization</option></select></div>
+        <div class="form-field"><label for="size">Ukuran input · pasien (n)</label><input id="size" type="number" min="1" max="1000" value="36" required><small>Hingga 1.000 pasien agar metode rekursif bermemoisasi tetap stabil.</small></div>
+        <div class="form-field"><label for="capacity">Kapasitas · bed-day (W)</label><input id="capacity" type="number" min="5" max="200" value="90" required></div>
+        <div class="form-field"><label for="scenario">Pola data perbandingan</label><select id="scenario"><option value="dataset">Dataset pasien</option><option value="light">Kasus ringan rekursif</option><option value="dense">Kasus padat rekursif</option></select><p class="help" id="scenarioHelp">Data perbandingan memakai dataset yang dipilih atau data simulasi.</p></div>
+        <div class="form-field upload-field"><label for="csv">Data pasien · CSV</label><input id="csv" type="file" accept=".csv,text/csv" aria-describedby="csvHint"><p class="help" id="csvHint">Pilih file, lalu klik <strong>Muat dataset CSV</strong>. Data diproses di browser pada perangkat ini.</p><div class="dataset-status" id="datasetStatus" role="status" aria-live="polite">Data simulasi aktif.</div></div>
+        <button class="action-load" id="loadCsv" type="button">Muat dataset CSV</button>
+        <button class="action-solve" id="solve" type="button">Cari alokasi pasien</button>
+        <button class="action-compare" id="compare" type="button">Bandingkan waktu</button>
+      </form>
+      <p id="status" role="status" aria-live="polite">Data pasien simulasi siap digunakan.</p>
+    </aside>
+    <section class="results" aria-label="Hasil analisis">
+      <div class="metrics">
+        <div><span>Prioritas terpilih</span><strong id="total">—</strong><small>poin maksimum</small></div>
+        <div><span>Kapasitas terpakai</span><strong id="used">— / —</strong><small>bed-day</small></div>
+        <div><span>Pasien terpilih</span><strong id="count">—</strong><small id="countNote">dari — pasien</small></div>
+        <div><span>Waktu solusi · ms</span><strong id="time">—</strong><small id="ops">— operasi dasar</small></div>
+      </div>
+      <section class="comparison" aria-label="Perbandingan waktu algoritma">
+        <div><h2>Perbandingan waktu</h2><p class="muted" id="chartCapacity">Kapasitas tetap 90 bed-day pada setiap ukuran input.</p>
+          <div class="legend"><span><i class="blue"></i>Iteratif</span><span><i class="coral"></i>Rekursif</span></div>
+          <p class="muted" id="scenarioNote">Data memakai pasien yang dipilih. Sumbu X = jumlah pasien (n), sumbu Y = waktu rata-rata (ms). Setiap titik adalah rata-rata 5 pengukuran; nilainya sama dengan tabel.</p>
+          <div class="chart-wrap"><canvas id="chart" role="img" aria-label="Grafik perbandingan waktu eksekusi iteratif dan rekursif">Grafik waktu kedua algoritma tampil setelah perbandingan dijalankan.</canvas></div>
+          <p class="muted" id="chartNote">Grafik akan muncul setelah perbandingan dijalankan.</p>
+        </div>
+        <div><h2>Data pengukuran</h2><p class="muted">n = ukuran input; waktu ditulis dalam milidetik.</p><div class="table-scroll">
+          <table class="measurement-table"><thead><tr><th>n</th><th>Iteratif<br>(ms)</th><th>Rekursif<br>(ms)</th><th>Sel DP<br>iteratif</th><th>State<br>rekursif</th></tr></thead><tbody id="bench"><tr><td colspan="5" class="empty">Jalankan perbandingan untuk mengisi tabel waktu.</td></tr></tbody></table>
+        </div></div>
+      </section>
+      <details><summary>Rincian pasien <span id="chosenLabel">Belum dihitung</span></summary><p class="muted" id="patientNote">Hasil alokasi pasien akan tampil di sini.</p><div class="table-scroll">
+        <table class="patient-table"><thead><tr><th>ID</th><th>Pasien / kondisi</th><th>Bed-day</th><th>Prioritas</th><th>Status</th></tr></thead><tbody id="patients"><tr><td colspan="5" class="empty">Jalankan algoritma untuk melihat alokasi pasien.</td></tr></tbody></table>
+      </div></details>
+      <footer>Iteratif mengisi semua sel DP; rekursif dengan memoization menghitung state yang dikunjungi. Keduanya memiliki waktu O(n · W).<br>Skor Emergency 100, Urgent 80, Elective 50 (tipe lain 60) adalah asumsi simulasi, bukan rekomendasi klinis. <a href="https://www.kaggle.com/datasets/prasad22/healthcare-dataset" target="_blank" rel="noreferrer">Healthcare Dataset (Kaggle)</a>.</footer>
+    </section>
+  </main>
+</body>
+</html>

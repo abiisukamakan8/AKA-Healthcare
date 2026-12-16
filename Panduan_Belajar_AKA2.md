@@ -1,0 +1,1054 @@
+# MODUL BELAJAR AKA2
+## Alokasi Pasien dengan Algoritma 0/1 Knapsack
+
+**Panduan memahami studi kasus, memakai aplikasi, membaca algoritma, menghitung kompleksitas di kertas, dan menelusuri seluruh source code AKA2.**
+
+> Skor prioritas dalam aplikasi adalah asumsi simulasi pembelajaran. Hasilnya bukan rekomendasi medis, keputusan triase, atau panduan perawatan pasien.
+
+## Cara memakai modul
+
+Baca berurutan: masalah → contoh hitung → algoritma → kompleksitas → cara memakai website → penjelasan kode per bagian → lampiran source code utuh. Penjelasan tiap fungsi ada sebelum lampiran file. Lampiran menyalin isi `index.html`, `style.css`, dan `script.js` lengkap supaya kode yang dibaca cocok dengan proyek.
+
+## Tujuan belajar
+
+Setelah mempelajari modul ini, mahasiswa diharapkan bisa:
+
+1. Memetakan bobot, nilai, dan kapasitas pada masalah 0/1 Knapsack.
+2. Menjelaskan mengapa iteratif dan rekursif bermemoisasi menghitung masalah yang sama dengan cara berbeda.
+3. Menulis recurrence dan mengisi contoh tabel DP di kertas.
+4. Menghitung waktu dan ruang sebagai fungsi `n` dan `W`.
+5. Membaca hasil, benchmark, grafik, dan jumlah operasi/state pada AKA2.
+6. Menjelaskan fungsi-fungsi utama source code JavaScript, HTML, dan CSS saat coding on the spot.
+
+## Ringkasan satu menit
+
+AKA2 adalah aplikasi web yang membantu memahami keputusan alokasi pada kapasitas terbatas. Setiap pasien dipilih sepenuhnya atau dilewati. Lama rawat menjadi bobot, skor prioritas menjadi nilai, dan kapasitas bed-day menjadi batas. Aplikasi menghitung solusi dengan **iteratif bottom-up** atau **rekursif top-down dengan memoization**, lalu menampilkan pasien terpilih. Pengguna juga dapat membaca CSV dan mengukur waktu kedua pendekatan lewat grafik dan tabel.
+
+```text
+Data simulasi atau CSV
+        ↓
+Pasien (ID, nama/kondisi, bed-day, prioritas)
+        ↓
+Pilih algoritma + ukuran n + kapasitas W
+        ↓
+Hitung nilai optimum dan pasien terpilih
+        ↓
+Ringkasan + rincian pasien
+        ↓
+Benchmark dua algoritma + tabel + grafik
+```
+
+# 1. Masalah dan analogi
+
+Misalkan rumah sakit simulasi memiliki `W` bed-day untuk periode tertentu dan terdapat `n` pasien yang dapat dipertimbangkan. Pasien ke-i membutuhkan `wᵢ` bed-day dan memiliki skor prioritas `vᵢ`. Kita ingin memilih pasien utuh agar jumlah skor sebesar mungkin tanpa memakai kapasitas melebihi W.
+
+| Istilah 0/1 Knapsack | Makna pada AKA2 |
+| --- | --- |
+| Item/barang | Pasien |
+| Bobot `wᵢ` | Lama rawat dalam bed-day |
+| Nilai `vᵢ` | Skor prioritas simulasi |
+| Kapasitas `W` | Batas bed-day |
+| Ambil/lewati | Dialokasikan/tidak dipilih |
+
+### Analogi tas dengan ruang terbatas
+
+Bayangkan sebuah tas hanya mampu membawa 8 kg. Kita memiliki empat barang; setiap barang mempunyai berat dan poin manfaat. Barang tidak boleh dipotong. Kita harus memilih kombinasi yang poinnya paling besar tanpa membuat tas kelebihan berat. Barang paling berharga belum tentu pilihan terbaik jika terlalu berat; beberapa barang kecil bisa memberi total poin lebih tinggi.
+
+Pada aplikasi, tas adalah kapasitas rawat. Barang adalah pasien. Bobot adalah hari rawat, nilai adalah skor prioritas simulasi. Kita mencari kombinasi terbaik, bukan sekadar mengurutkan pasien berdasarkan nilai.
+
+### Asumsi model
+
+- Keputusan setiap pasien adalah 0 atau 1: satu pasien dipilih sekali atau dilewati.
+- Bobot dan nilai berupa bilangan bulat positif.
+- Tidak ada ketergantungan antar pasien dalam model.
+- `W` bernilai 5 sampai 200; `n` paling banyak 1.000 pada aplikasi.
+- Skor Emergency 100, Urgent 80, Newborn 70, Elective 50, selainnya 60 adalah asumsi demonstrasi.
+- Skor tersebut tidak menggambarkan kebijakan prioritas medis nyata.
+
+# 2. Model matematis
+
+Variabel keputusan `xᵢ` bernilai 1 bila pasien i dipilih dan 0 bila dilewati.
+
+```text
+Maksimalkan    jumlah(vᵢ × xᵢ), untuk i = 1..n
+Dengan syarat  jumlah(wᵢ × xᵢ) ≤ W
+               xᵢ ∈ {0, 1}
+```
+
+Definisikan `DP[i][c]` sebagai nilai prioritas maksimum dari `i` pasien pertama dengan kapasitas `c`.
+
+```text
+DP[0][c] = 0
+
+Jika wᵢ > c:
+    DP[i][c] = DP[i-1][c]
+
+Jika wᵢ ≤ c:
+    DP[i][c] = max(DP[i-1][c], vᵢ + DP[i-1][c-wᵢ])
+```
+
+Dua kandidat pada fungsi `max` berarti:
+
+1. **Lewati pasien i:** hasilnya `DP[i-1][c]`.
+2. **Ambil pasien i:** dapatkan `vᵢ`, lalu tambah solusi terbaik pasien-pasien sebelumnya dengan kapasitas tersisa `c-wᵢ`.
+
+Indeks pasien pada kedua solusi lanjutan adalah `i-1`, bukan `i`. Hal ini yang menjaga sifat 0/1: pasien yang sedang dipertimbangkan tidak dapat dipakai berkali-kali.
+
+# 3. Contoh menghitung tabel dengan tangan
+
+Contoh kecil ini hanya untuk latihan, bukan data pasien nyata. Kapasitas `W=8`.
+
+| Pasien | Bobot `w` | Nilai `v` |
+| --- | ---: | ---: |
+| A | 2 | 3 |
+| B | 3 | 4 |
+| C | 4 | 5 |
+| D | 5 | 8 |
+
+Kolom berisi kapasitas 0 sampai 8. Baris pertama adalah belum ada pasien.
+
+| Pasien yang dipertimbangkan | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Belum ada pasien | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| A | 0 | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| A dan B | 0 | 0 | 3 | 4 | 4 | 7 | 7 | 7 | 7 |
+| A, B, dan C | 0 | 0 | 3 | 4 | 5 | 7 | 8 | 9 | 9 |
+| A, B, C, dan D | 0 | 0 | 3 | 4 | 5 | 8 | 8 | 11 | **12** |
+
+### Menghitung beberapa sel
+
+**Pasien A, kapasitas 2:** A muat. Lewati A menghasilkan 0. Ambil A menghasilkan nilai 3 + solusi kapasitas 0, yaitu 3. Pilih maksimum: 3.
+
+```text
+DP[A][2] = max(DP[0][2], 3 + DP[0][0])
+          = max(0, 3 + 0)
+          = 3
+```
+
+**Pasien B, kapasitas 5:** Jika B dilewati, hasil sebelumnya pada kapasitas 5 adalah 3. Jika B diambil, nilainya 4 ditambah nilai pasien sebelumnya dengan sisa kapasitas 2, yaitu 3. Nilai terbaik 7.
+
+```text
+DP[A,B][5] = max(DP[A][5], 4 + DP[A][2])
+            = max(3, 4 + 3)
+            = 7
+```
+
+**Pasien D, kapasitas 8:** jika D dilewati nilainya 9; jika diambil nilainya 8 ditambah nilai A, B, C pada kapasitas 3, yaitu 4. Maka nilai optimum menjadi 12.
+
+```text
+DP[A,B,C,D][8] = max(9, 8 + 4) = 12
+```
+
+### Menemukan pasien terpilih
+
+Mulai dari sel terakhir, nilainya 12. Pada baris D nilainya berbeda dari baris sebelumnya (9), jadi D dipilih. Sisa kapasitas `8-5=3`. Baris C pada kapasitas 3 tidak berubah, jadi C dilewati. Baris B berubah dari 3 menjadi 4, jadi B dipilih. Hasilnya B+D: bobot `3+5=8`, nilai `4+8=12`.
+
+# 4. Iteratif dan rekursif: analogi dan alur
+
+## Iteratif bottom-up
+
+Iteratif mengisi tabel dari kasus dasar menuju kasus besar. Analogi: seperti mengisi spreadsheet, baris demi baris. Setiap baris mempertimbangkan satu pasien tambahan; setiap kolom mewakili kapasitas sisa berbeda. Untuk setiap sel, program menyalin nilai terbaik bila pasien dilewati, lalu membandingkannya dengan nilai bila pasien diambil.
+
+Pada akhir pengisian, `dp[n][W]` adalah nilai maksimum. Program lalu berjalan dari baris terakhir ke baris pertama. Jika isi sel sekarang berbeda dari sel pada baris sebelumnya, pasien itu dipilih dan kapasitas dikurangi bobotnya.
+
+## Rekursif top-down dengan memoization
+
+Fungsi `best(i,c)` menjawab pertanyaan: **“Mulai dari pasien indeks i, dengan sisa kapasitas c, berapa nilai maksimum?”** Fungsi mencoba melewati pasien dan mengambilnya (jika muat), kemudian memilih hasil terbesar.
+
+Analogi: tutor memecah pertanyaan besar menjadi dua pertanyaan lebih kecil. Sebuah buku catatan menyimpan jawaban untuk pasangan `(i,c)`. Jika pertanyaan yang sama muncul lagi, tutor membaca jawabannya dari catatan. Inilah memoization.
+
+Tanpa catatan, cabang yang sama berulang dan banyak pekerjaan terduplikasi. Dengan memo, setiap state non-dasar dihitung satu kali. Rekursif tetap memiliki overhead pemanggilan fungsi; untuk data kecil dapat lebih lambat walaupun jumlah state lebih sedikit.
+
+## Jejak recursive pada contoh empat pasien
+
+Pemanggilan awal adalah `best(0,8)`. Fungsi membuat cabang lewati A dan ambil A. Jika B diambil, beberapa jalur dapat kembali meminta nilai state seperti `(indeks C, kapasitas 3)`. Jawaban untuk state tersebut disimpan. Saat state yang sama diminta lagi, fungsi mengembalikan isi memo tanpa menelusuri subpohon ulang.
+
+Setelah `best(0,8)` memberi 12, rekonstruksi memeriksa pasien satu per satu. Bila `best(i,c)` lebih besar dari `best(i+1,c)`, artinya mengambil pasien i memberi keuntungan; kapasitas dikurangi bobotnya.
+
+## Kesamaan dan perbedaan praktis
+
+Keduanya menggunakan recurrence yang sama sehingga nilai optimum harus sama. Iteratif mengunjungi seluruh sel tabel. Rekursif hanya menghitung state yang diperlukan, tetapi mengalokasikan tabel memo berukuran `(n+1)×(W+1)` dan memakai stack panggilan. Pada kasus ringan, rekursif melewati sebagian besar kombinasi kapasitas; pada kasus padat, banyak kombinasi dapat dijangkau.
+
+# 5. Kompleksitas: cara menghitung di kertas
+
+Gunakan `n` sebagai jumlah pasien dan `W` sebagai kapasitas integer. Kapasitas yang dihitung adalah 0, 1, ..., W, jadi terdapat `W+1` kolom. Pekerjaan pada satu sel diasumsikan konstan `O(1)`.
+
+## Kompleksitas iteratif
+
+Loop luar berjalan `n` kali. Loop dalam berjalan `W+1` kali. Maka jumlah operasi transisi tepat `n×(W+1)`.
+
+```text
+T_iteratif(n,W) = n × (W+1) × O(1) + O(n) untuk backtracking
+                 = O(n(W+1) + n)
+                 = O(nW)
+
+Ruang tabel       = (n+1) × (W+1) angka
+                 = O(nW)
+```
+
+Penghilangan `+1` boleh dilakukan saat menyederhanakan asimtotik karena W positif. Namun saat menghitung jumlah sel sebenarnya, `+1` wajib ada karena kolom nol juga dihitung.
+
+**Contoh tampilan aplikasi:** `n=36`, `W=90`.
+
+```text
+Kolom kapasitas = 90+1 = 91
+Sel DP           = 36×91 = 3.276
+Kompleksitas     = O(nW)
+```
+
+Untuk contoh lain `n=177`, `W=200`: `177×201 = 35.577` sel DP.
+
+## Kompleksitas recursive + memoization
+
+Tanpa memoization, dua pilihan pada setiap pasien dapat mengulang cabang yang sama, sehingga jumlah panggilan tumbuh mendekati `O(2^n)`. Itu bukan batas implementasi yang dipakai. Dengan memoization, state dibedakan oleh indeks pasien dan kapasitas sisa. Banyak state non-dasar paling banyak `n×W`.
+
+```text
+Waktu terburuk = O(nW)
+Ruang memo     = O(nW)
+Stack rekursi  = O(n)
+```
+
+Jumlah aktual state bergantung pada bobot. State counter pada AKA2 menambah satu setiap state non-dasar baru yang mengalami cache miss. Cache hit dan state dasar tidak ditambah.
+
+### Hitung skenario khusus pada n=36, W=90
+
+- **Kasus ringan:** semua bobot `W+1=91`. Pasien tidak pernah muat. Fungsi menghitung satu state untuk tiap pasien, lalu mencapai base case. Jumlah state non-dasar = 36.
+- **Kasus padat:** semua bobot 1. Karena W=90 dan hanya ada 36 pasien, pada kedalaman i kapasitas yang mungkin adalah 90, 89, ..., `90-i`; jumlah state pada level i adalah `i+1`. Totalnya `1+2+...+36 = 36×37/2 = 666` state non-dasar.
+- **Iteratif untuk kedua kasus:** tetap mengunjungi `36×91 = 3.276` sel karena loop-nya selalu mengisi semua kapasitas.
+
+Contoh ini menunjukkan jumlah pekerjaan aktual recursive dapat berbeda tergantung data. Batas terburuknya tetap `O(nW)`.
+
+## Catatan pseudo-polynomial
+
+0/1 Knapsack dynamic programming disebut pseudo-polynomial karena kompleksitas bergantung pada **nilai angka kapasitas W**, bukan hanya banyak bit yang diperlukan untuk menuliskan W. Jika W dibuat sangat besar, tabel juga membesar.
+
+# 6. Pengukuran waktu dan pola input
+
+AKA2 menjalankan pemanasan satu kali untuk tiap solver/data, lalu menjalankan lima pengukuran. Timer browser `performance.now()` mengukur milidetik. Rata-rata lima hasil ditampilkan. Waktu nyata berubah karena browser, perangkat, proses lain, dan ketelitian timer.
+
+Ukuran benchmark dibuat dari `n^(i/8)` untuk `i=0..8`, dibulatkan, lalu nilai yang duplikat dihapus. Hasilnya maksimal sembilan ukuran dari 1 sampai n. Misalnya pada n=36, titik ukuran menyebar dari 1 sampai 36. Kapasitas W dipertahankan sama pada seluruh titik.
+
+| Pola | Bobot | Tujuan eksperimen |
+| --- | --- | --- |
+| Dataset pasien | CSV atau simulasi | Melihat perilaku pada data yang sedang dipakai |
+| Kasus ringan rekursif | Semua bobot `W+1` | Sebagian besar opsi ambil tidak layak; state recursive sedikit |
+| Kasus padat rekursif | Semua bobot 1 | Banyak kapasitas sisa terjangkau; state recursive bertambah |
+
+`Iteratif` dan `Rekursif` memakai data identik untuk setiap titik. Nilai optimum keduanya dibandingkan sebelum satu baris benchmark ditampilkan. Jumlah operasi iteratif adalah `n×(W+1)`; jumlah state recursive adalah cache miss non-dasar yang benar-benar dihitung.
+
+# 7. Cara memasang dan menjalankan
+
+## Cara termudah
+
+1. Unduh ZIP folder repository melalui **Code → Download ZIP** dan ekstrak semua file.
+2. Pastikan `index.html`, `style.css`, `script.js`, serta kedua file panduan berada di folder yang sama.
+3. Buka `index.html` di Chrome, Edge, Firefox, atau Safari.
+4. Data simulasi awal langsung tersedia; pilih CSV bila ingin menguji dataset sendiri.
+
+## Jika dibuka sebagai file bermasalah
+
+Jalankan static web server dari folder proyek memakai aplikasi server lokal yang sudah tersedia di perangkat, lalu buka alamat lokal yang ditampilkan server. File dapat juga dipublikasikan sebagai situs statis melalui GitHub Pages. Proyek tidak memerlukan build, framework, atau dependency JavaScript.
+
+# 8. Cara menggunakan antarmuka
+
+1. **Algoritma solusi:** pilih iteratif bottom-up atau rekursif memoization. Mengganti pilihan langsung menghitung ulang alokasi.
+2. **Ukuran input n:** banyaknya pasien pertama yang digunakan. Nilai dibatasi 1 sampai 1.000, atau jumlah baris valid jika dataset lebih kecil.
+3. **Kapasitas W:** batas bed-day, integer 5 sampai 200.
+4. **Pola data perbandingan:** pilih data aktif, kasus ringan, atau kasus padat.
+5. **Data pasien CSV:** pilih file `.csv`, kemudian klik **Muat dataset CSV**. Memilih file saja belum memuatnya. Badge hijau menampilkan nama file dan pasien yang berhasil masuk.
+6. **Cari alokasi pasien:** hitung solusi untuk metode aktif. Kartu menunjukkan nilai prioritas, kapasitas terpakai, jumlah pasien, waktu, serta operasi/state.
+7. **Bandingkan waktu:** ukur kedua solver pada beberapa n dan tampilkan grafik serta tabel.
+8. **Grafik:** sumbu X = jumlah pasien; sumbu Y = waktu milidetik. Biru = iteratif; jingga = recursive. Cocokkan titik pada n yang sama dengan baris tabel.
+9. **Rincian pasien:** buka panel untuk melihat ID, nama/kondisi, bed-day, prioritas, dan status. Maksimum 500 baris ditampilkan untuk menjaga tabel tetap ringan.
+
+# 9. Format dan pembacaan CSV
+
+Parser mengenali nama header setelah mengubahnya menjadi huruf kecil dan mengganti spasi/tanda baca dengan `_`. Kolom bobot yang dikenal adalah `weight`, `bed_day`, `bed_days`, `length_of_stay_days`, `length_of_stay`, dan `time_in_hospital`. Kolom nilai opsional: `value`, `priority`, atau `priority_score`.
+
+```csv
+Medical Condition,weight,priority
+Cancer,5,100
+Asthma,3,80
+Diabetes,8,50
+```
+
+Untuk Healthcare Dataset, dibaca `Date of Admission`/`Admission Date`, `Discharge Date`, `Admission Type`, dan nama/kondisi dari `Medical Condition`, `Primary Diagnosis`, atau `Name`. Lama rawat dihitung sebagai tanggal keluar dikurangi tanggal masuk; durasi yang sama harinya dijadikan minimal 1 bed-day. Skor tipe admisi: Emergency 100, Urgent 80, Newborn 70, Elective 50, lain 60. Jika kolom skor eksplisit tersedia, nilai tersebut dipakai.
+
+Tanggal ISO (`YYYY-MM-DD`) dan format bulan/hari/tahun (`MM/DD/YYYY`, `MM-DD-YYYY`) dikenali. Baris dengan bobot atau nilai bukan bilangan bulat positif dilewati. Paling banyak 1.000 pasien valid dipakai. Berkas CSV dibaca oleh browser dan hanya berada dalam memori halaman.
+
+# 10. Membaca setiap bagian interface
+
+## Header dan panel Atur simulasi
+
+Header mengenalkan studi kasus. Panel kiri adalah area input dan tindakan:
+
+- **Algoritma solusi** menentukan solver yang dipakai untuk ringkasan.
+- **Ukuran input n** membatasi pasien yang ikut dihitung. Jika CSV memiliki 1.000 pasien tetapi n=36, solusi memakai 36 pasien valid pertama.
+- **Kapasitas W** adalah batas total bed-day.
+- **Pola data perbandingan** mengubah data benchmark saja. Pencarian alokasi tetap memakai pasien aktif.
+- **CSV opsional** menerima file lalu menunggu klik Muat. Badge status memberi kepastian apakah dataset sudah aktif.
+- **Cari alokasi pasien** menghitung solusi.
+- **Bandingkan waktu** membuat ulang tabel/grafik.
+- **Status** memberi pesan selesai atau kesalahan.
+
+## Kartu hasil
+
+- **Prioritas terpilih:** jumlah skor pasien yang dipilih, bukan skor tertinggi seorang pasien saja.
+- **Kapasitas terpakai:** bobot total hasil dibagi W; hasil tidak melampaui kapasitas.
+- **Pasien terpilih:** jumlah pasien yang dialokasikan dibanding jumlah input.
+- **Waktu solusi:** rerata lima solver untuk n penuh dan metode aktif.
+- **Operasi dasar:** jumlah sel DP untuk iteratif atau cache-miss non-dasar untuk recursive.
+
+## Perbandingan waktu dan tabel
+
+Satu titik grafik mewakili satu ukuran input n; sumbu vertikal adalah rata-rata waktu dalam ms. Dua seri warna membandingkan metode. Tabel berisi n, waktu iteratif, waktu recursive, sel DP iteratif, dan state recursive. Karena W tetap, eksperimen mengamati pengaruh penambahan pasien.
+
+Waktu aplikasi penuh dan waktu benchmark pada baris tabel terakhir dapat berbeda: benchmark memiliki pemanasan dan lima pemanggilan yang dirata-ratakan; satu solusi kartu memakai lima pengukuran untuk metode aktif pada n penuh. Keduanya adalah pengukuran terpisah.
+
+## Rincian pasien dan catatan footer
+
+Panel rincian menampilkan sampai 500 pasien meskipun perhitungan memakai sampai 1.000. `Dialokasikan` ditentukan oleh indeks yang direkonstruksi solver. Footer menjelaskan dynamic programming, kompleksitas, skor simulasi, dan sumber dataset.
+
+# 11. Peta struktur dan bahasa pemrograman
+
+```text
+AKA2/
+├── index.html                  # Struktur semantik dan elemen yang dibaca JavaScript
+├── style.css                   # Font, warna, tata letak, tombol, tabel, media query
+├── script.js                   # Parser, algoritma, benchmark, canvas, interaksi
+├── README.md                   # Deskripsi singkat repo dan petunjuk GitHub
+├── Panduan_Belajar_AKA2.md     # Modul belajar yang dapat diedit
+└── Panduan_Belajar_AKA2.pdf    # Modul belajar untuk dibaca atau dicetak
+```
+
+- **HTML** menjelaskan elemen dan struktur: `header`, `main`, `aside`, `section`, `table`, `button`, `canvas`, `details`, dan `footer`.
+- **CSS** mengatur bentuk: custom properties `--warna`, selector `.class`/`#id`, Flexbox, CSS Grid, pseudo-element, focus state, dan `@media` untuk layar sempit.
+- **JavaScript** membuat logika interaksi: fungsi, array, object, `map/filter`, event listener, `async/await`, typed array, recursion, memoization, timer, dan Canvas API.
+
+Tidak ada library pihak ketiga. Browser menyediakan DOM, File API, `performance.now()`, typed array, dan canvas.
+
+# 12. Penjelasan source code per file dan per fungsi
+
+## 12.1 `index.html`
+
+### Bagian `<head>`
+
+`<!doctype html>` memilih standar HTML modern. `<html lang="id">` memberi bahasa dokumen; `meta charset` mengaktifkan UTF-8; `meta viewport` menjaga layout mobile; judul tampil di tab browser. `link rel="stylesheet"` menghubungkan CSS lokal. `<script src="script.js" defer>` mengunduh/membaca JS dan menjalankannya setelah HTML selesai diparse agar `getElementById()` menemukan seluruh elemen.
+
+### Header dan layout utama
+
+`header.hero` berisi judul dan ringkasan tujuan. `main.layout` membagi halaman menjadi panel kontrol `aside.controls` dan hasil `section.results`. `aria-label` membantu pembaca layar memahami bagian.
+
+### Form input
+
+Elemen `select#method`, `input#size`, `input#capacity`, `select#scenario`, dan `input#csv` adalah titik input. `label for` mengaitkan nama input dengan id. Tombol bertipe `button` menjalankan handler JS tanpa mengirim form atau memuat ulang halaman.
+
+### Badge dan status
+
+`#datasetStatus` menandai simulasi atau CSV aktif. `#status` memiliki `role="status"` dan `aria-live="polite"` agar pesan pembaruan dapat diumumkan pembaca layar.
+
+### Kartu metrik
+
+`strong#total`, `#used`, `#count`, dan `#time` adalah placeholder yang diperbarui `solve()`. `#ops` memuat jumlah operasi/state. Elemen `small` menerangkan satuan dan konteks.
+
+### Canvas, tabel, details
+
+`canvas#chart` menjadi area gambar grafik. `tbody#bench` menerima baris benchmark. `details/summary` menyediakan rincian pasien yang dapat buka/tutup, dan `tbody#patients` menerima daftar pasien. Footer menjelaskan kompleksitas dan asumsi simulasi.
+
+## 12.2 `style.css`
+
+### Variabel tema dan reset
+
+`:root` menyimpan warna teks, kertas, garis, biru, jingga, dan teal. `* { box-sizing: border-box; }` memasukkan padding/border dalam ukuran kotak agar layout lebih mudah dihitung. `body` memilih font sistem modern, warna latar, dan jarak baris.
+
+### Header `.hero`
+
+Gradien teal menjadi latar; pseudo-element `::after` membuat ring dekoratif. `clamp()` memilih ukuran adaptif dengan batas bawah dan atas. `overflow:hidden` memotong dekorasi yang keluar dari header.
+
+### Grid `.layout`
+
+CSS Grid menyusun kontrol dan hasil dalam dua kolom. `minmax(0,1fr)` mengizinkan kolom menyusut; `gap` mengatur jarak; `align-items:start` menyelaraskan bagian di atas. Media query di 900px mengubah ke satu kolom.
+
+### Kontrol dan tombol
+
+`.form-field` mengatur jarak form. Input diberi border, radius, font, dan fokus yang tampak. `.dataset-status.active` membuat badge hijau ketika CSV berhasil. Kelas `.action-load`, `.action-solve`, dan `.action-compare` membedakan prioritas tombol.
+
+### Metrik dan comparison
+
+`.metrics` memakai empat kolom dan garis pemisah. `.comparison` membagi grafik dan tabel. `.table-scroll` memberi overflow horizontal. Tabel measurement dan patient memiliki lebar minimum, lalu dapat digeser di layar kecil.
+
+### Breakpoint responsif
+
+Pada `max-width:900px`, kontrol berada di atas hasil dan comparison menjadi satu kolom. Pada `max-width:560px`, padding/ukuran judul menyesuaikan, input menjadi satu kolom, kartu metrik menjadi dua kolom, dan tinggi grafik diubah.
+
+### Tambahan canvas
+
+`#chart` adalah canvas yang digambar JavaScript. `width:100%` menyesuaikan kolom; `height:250px` memberi tinggi area plot. JavaScript membaca ukuran CSS tersebut, lalu mengalikan resolusi pixel dengan `devicePixelRatio` agar garis tajam.
+
+## 12.3 `script.js`: variabel awal dan `demoData(n)`
+
+IIFE `(() => {...})()` membungkus program agar variabel helper tidak menjadi global. `'use strict'` mengaktifkan mode JS yang lebih ketat. `$` adalah helper singkat untuk `document.getElementById`. `colors` mengumpulkan warna plot. `imported` menyimpan dataset saat ini; `lastPoints` menyimpan titik benchmark untuk gambar ulang saat ukuran layar berubah.
+
+`demoData(n)` membuat pasien demo deterministik. Seed 103 dan rumus perkalian menghasilkan urutan pseudo-acak yang sama setiap kali fungsi dipanggil dengan n yang sama. `Array.from` membuat n object pasien; bobot 1..12, nilai 15..100. Seed tetap membuat dua solver mengukur data yang sebanding.
+
+## 12.4 `parseCSV(text)`
+
+Parser membaca teks CSV karakter demi karakter agar koma di dalam tanda kutip tidak dianggap pemisah kolom. Variabel `quoted` melacak apakah posisi sedang di dalam tanda kutip. `row` menampung satu record; `field` menampung satu sel.
+
+Langkah fungsi:
+
+1. Kenali tanda kutip ganda yang di-escape (`""`), kutip pembuka/penutup, koma di luar kutip, dan newline di luar kutip.
+2. Tolak kutip yang tidak berpasangan dan file tanpa header atau baris pasien.
+3. Normalisasi nama kolom dan cari indeks bobot, nilai, tanggal, tipe admisi, serta nama kondisi.
+4. Jika kolom bobot tidak ada, butuhkan tanggal masuk dan tanggal keluar.
+5. `days()` mengubah tanggal ISO atau format bulan/hari/tahun ke hari UTC. Tanggal kalender yang tidak valid menghasilkan `NaN`.
+6. `priority()` memetakan Admission Type ke skor simulasi.
+7. Hitung bobot dan nilai tiap baris; baris dengan bobot/nilai yang bukan integer positif atau nilai di atas 2.000.000 disaring.
+8. Kembalikan `{patients, skipped}`. Bila tidak ada pasien valid, tampilkan pesan error.
+
+Pencegahan HTML injection terjadi saat nama pasien dimasukkan ke tabel oleh `renderPatients()`, bukan saat membaca berkas.
+
+## 12.5 `comparisonData(n,W,scenario)`
+
+Fungsi menyediakan dataset khusus untuk eksperimen. `light` mengatur bobot `W+1` sehingga pasien tidak muat. `dense` mengatur bobot 1 sehingga kombinasi kapasitas mudah tercapai. `dataset` memakai n pasien CSV jika dimuat; bila tidak, memakai data demo.
+
+## 12.6 `iterative(items,W)`
+
+`items` adalah pasien; W adalah kapasitas integer. Fungsi membuat `dp[n+1][W+1]` sebagai array dari `Int32Array`. `operations` bertambah untuk tiap sel loop utama.
+
+Pada pasien `i`, bobot/nilai diambil dari `items[i-1]`. Untuk setiap kapasitas `c`, jika pasien muat, nilai sel adalah maksimum dari skip dan take. Jika tidak muat, sel menyalin nilai sebelumnya. Sesudah tabel penuh, loop mundur membandingkan baris berdekatan. Perbedaan nilai berarti pasien itu dipilih dan kapasitas tersisa dikurangi.
+
+Return object `{value, chosen, operations}` berisi skor optimum, indeks pasien terpilih, dan jumlah sel yang dievaluasi.
+
+## 12.7 `recursive(items,W)`
+
+Fungsi membuat memo dua dimensi yang diisi `-1`; nilai `-1` berarti belum dihitung, sedangkan skor sah positif atau nol. Fungsi dalam `best(i,c)` adalah rekursi.
+
+- **Base case:** `i===n` atau `c===0`, nilai 0.
+- **Cache hit:** bila `memo[i][c] !== -1`, langsung kembalikan nilai lama.
+- **Cache miss:** naikkan counter, hitung skip, hitung take jika muat, simpan nilai maksimal.
+
+Setelah `best(0,W)` menghasilkan nilai, loop rekonstruksi membandingkan hasil state saat ini dan state ketika pasien dilewati. Jika hasil turun saat pasien dilewati, pasien sekarang dipilih. Return format sama dengan `iterative()`.
+
+## 12.8 `inputs()` dan `measure(fn,items,W)`
+
+`inputs()` membaca `#size` dan `#capacity`, membatasi n sesuai dataset aktif dan rentang kapasitas 5..200, lalu memperbarui nilai input di UI. Nilai n adalah prefix pasien pertama.
+
+`measure()` menjalankan satu pemanasan, lalu mengukur lima eksekusi dengan `performance.now()`. Durasi rata-rata dalam ms digabung dengan hasil solver terakhir. Pemanasan mengurangi dampak pemanggilan pertama terhadap angka pengukuran.
+
+## 12.9 `renderPatients(items,result)`
+
+Set `selected` mempercepat pemeriksaan apakah indeks termasuk solusi. Maksimum 500 item dimasukkan ke tabel agar halaman tidak terlalu berat. `patientNote` memberi tahu bila tabel dipotong. Nama di-escape untuk karakter `& < > " '` sebelum masuk ke `innerHTML`; ID dan angka berasal dari parser/data aplikasi. Status tabel adalah `Dialokasikan` atau `Tidak dipilih`.
+
+## 12.10 `solve()`
+
+Ambil input, pilih fungsi berdasar `#method`, panggil `measure`, jumlahkan bobot indeks terpilih, lalu perbarui metrik. `chosenLabel` menyebut metode. `renderPatients()` mengisi rincian. Pesan status menampilkan metode dan operasi/state.
+
+## 12.11 `draw(points,W)`
+
+Baca dimensi canvas dari layout, ubah resolusi internal canvas sesuai `devicePixelRatio`, dan buat context 2D. Padding menyisakan area untuk angka sumbu. `maxX` dan `maxY` menentukan skala. Loop grid menggambar lima garis dan label waktu; loop metode menggambar garis dan titik seri iteratif/rekursif. Label X adalah jumlah pasien, label Y waktu ms, dan `chartNote` menyebut kapasitas serta rerata pengukuran.
+
+## 12.12 `compare()` dan `scenarioText(value)`
+
+`compare()` mengambil n/W/pola, membuat sampai sembilan ukuran `round(n^(i/8))`, menghapus duplikat dengan `Set`, lalu membuat pasien yang sesuai pada setiap ukuran. Kedua solver diukur pada data dan W yang sama. Nilai optimum diperiksa sama; jika tidak, fungsi melempar error. Tabel menampilkan n, dua waktu, operasi iteratif, dan state rekursif. `draw()` membuat grafik, teks pola serta status diperbarui.
+
+`scenarioText()` mengembalikan penjelasan pola ringan, padat, atau dataset. Fungsi dipakai pada bantuan dropdown dan keterangan grafik.
+
+## 12.13 Event listener dan resize
+
+- Form mencegah submit default agar halaman tidak reload.
+- Klik **Cari alokasi pasien** memanggil `solve()`.
+- Klik **Bandingkan waktu** memanggil `compare()`.
+- Perubahan algoritma langsung menghitung ulang solusi.
+- Perubahan pola mengganti teks bantuan.
+- Klik **Muat dataset CSV** mengambil file `.text()`, parse, membatasi 1.000 pasien valid, memperbarui badge, lalu menghitung solusi dan benchmark. Bila CSV salah, dataset aktif sebelumnya dipertahankan.
+- Event `resize` menunggu 180 ms setelah perubahan ukuran sebelum menggambar ulang grafik agar tidak bekerja berulang pada setiap pixel resize.
+- Pemanggilan akhir `solve(); compare();` mengisi tampilan pertama ketika halaman selesai dimuat.
+
+# 13. Kumpulan syntax yang dipakai
+
+## JavaScript
+
+| Syntax/API | Fungsi pada proyek |
+| --- | --- |
+| `const` / `let` | Deklarasi nilai tetap dan variabel yang berubah |
+| `function` / `=>` | Membuat fungsi biasa dan arrow function |
+| Object `{id,weight,value}` | Mewakili satu pasien atau hasil |
+| Array `[]`, `Array.from`, `map`, `filter`, `reduce` | Membuat, mengubah, menyaring, dan menjumlahkan data |
+| `Set` | Menghapus ukuran benchmark duplikat dan mengecek pilihan |
+| `if`, `for`, `return` | Percabangan, perulangan, dan hasil fungsi |
+| Rekursi `best(i+1,c)` | Memecah persoalan ke pasien berikutnya |
+| Memo `memo[i][c]` | Menyimpan hasil state agar tidak dihitung dua kali |
+| Template literal `` `${value}` `` | Membentuk teks dinamis |
+| `async/await` | Menunggu browser membaca isi file CSV |
+| `addEventListener` | Menghubungkan tombol/select/resize ke fungsi |
+| `textContent`, `innerHTML` | Mengubah teks dan baris tabel; data pengguna di-escape sebelum HTML |
+| `Int32Array` | Menyimpan nilai DP integer dengan tipe tetap |
+| `performance.now()` | Timer beresolusi tinggi untuk benchmark |
+| Canvas 2D API | Menggambar grid, teks, garis, dan titik grafik |
+
+## HTML
+
+| Elemen/atribut | Fungsi |
+| --- | --- |
+| `header`, `main`, `aside`, `section`, `footer` | Menyusun makna bagian halaman |
+| `label for` dan input `id` | Menghubungkan label dan kontrol |
+| `select`, `option`, `input` | Menerima metode, ukuran, kapasitas, file, dan pola |
+| `button type="button"` | Menjalankan aksi melalui JavaScript tanpa reload form |
+| `table`, `thead`, `tbody`, `tr`, `th`, `td` | Menampilkan data pengukuran/pasien |
+| `canvas` | Area grafik yang dilukis JavaScript |
+| `details`, `summary` | Panel rincian yang dapat dibuka/tutup |
+| `aria-label`, `role="status"`, `aria-live` | Membantu aksesibilitas pembaca layar |
+| `defer` | Menjalankan script setelah HTML diparse |
+
+## CSS
+
+| Syntax | Fungsi |
+| --- | --- |
+| `:root` dan `--custom-property` | Variabel tema warna |
+| `.class` / `#id` | Memilih elemen berdasar class/id |
+| `box-sizing:border-box` | Menghitung padding dalam ukuran elemen |
+| `display:grid`, `grid-template-columns` | Layout dua kolom responsif |
+| `display:flex` | Menyusun elemen satu baris/kolom |
+| `:hover`, `:focus-visible` | Tampilan hover dan fokus keyboard |
+| `::before` / `::after` | Dekorasi header tanpa elemen tambahan |
+| `clamp()` / `minmax()` | Ukuran yang adaptif dengan batas |
+| `@media(max-width:...)` | Mengubah layout saat layar tablet/ponsel |
+| `overflow:auto` | Mengizinkan tabel lebar digeser |
+
+# 14. Pertanyaan coding on the spot
+
+**Kenapa disebut 0/1?** Karena setiap pasien hanya dapat dipilih seluruhnya sekali atau tidak dipilih.
+
+**Kenapa iteratif memakai baris `i-1`?** Agar pilihan pasien i hanya menambahkan nilai pasien sebelumnya; pasien i yang sama tidak dapat dipakai lagi.
+
+**Apa state recursive?** Pasangan `(index pasien, kapasitas sisa)`. State yang sama selalu punya jawaban optimum yang sama.
+
+**Apa fungsi memoization?** Mencatat jawaban state; pemanggilan berikutnya mengambil cache, bukan menghitung cabang ulang.
+
+**Kenapa tabelnya `n+1` kali `W+1`?** Baris 0 berarti belum ada pasien; kolom 0..W berarti seluruh kapasitas integer termasuk nol.
+
+**Mengapa dua metode `O(nW)`?** Iteratif mengisi maksimal n×W sel. Recursive bermemo menghitung maksimal n×W pasangan index/kapasitas satu kali.
+
+**Mengapa jumlah operasi yang tampil berbeda?** Iteratif menghitung semua sel loop; recursive menghitung cache-miss non-dasar yang benar-benar dikunjungi. Sifat data menentukan state yang terjangkau.
+
+**Apakah waktu ms selalu sama?** Tidak. Waktu bergantung perangkat, browser, beban sistem, dan timer. Kompleksitas menjelaskan pertumbuhan kerja, bukan satu angka pengukuran.
+
+**Apakah skor adalah rekomendasi klinis?** Tidak. Itu nilai demonstrasi algoritma.
+
+# 15. Checklist belajar
+
+- [ ] Saya dapat memetakan pasien ke `(wᵢ,vᵢ)` dan kapasitas W.
+- [ ] Saya dapat menulis rumus DP serta menjelaskan take/skip.
+- [ ] Saya dapat mengisi tabel kecil dan melakukan backtracking.
+- [ ] Saya dapat menjelaskan base case, cache hit, dan cache miss recursive.
+- [ ] Saya dapat menghitung `n×(W+1)` dan menyederhanakan ke O(nW).
+- [ ] Saya dapat menjelaskan ruang O(nW) dan recursion stack O(n).
+- [ ] Saya dapat membaca satu baris pengukuran dan titik grafik yang sama.
+- [ ] Saya dapat menerangkan bahwa skor pasien adalah asumsi simulasi.
+
+# Lampiran A — Source code utuh
+
+Lampiran berikut menyertakan setiap berkas source yang dijalankan aplikasi tanpa menghapus bagian. Penjelasan tiap bagian ada pada Bab 12.
+
+## A.1 `index.html`
+
+```html
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f9"><meta name="description" content="Simulasi alokasi pasien dengan 0/1 knapsack.">
+  <title>Alokasi Pasien — 0/1 Knapsack</title><link rel="stylesheet" href="style.css"><script src="script.js" defer></script>
+</head>
+<body>
+  <header class="hero"><div class="hero-copy">
+    <h1>Alokasi pasien berdasarkan kapasitas bed-day dan prioritas</h1>
+    <p>Atur kapasitas rawat, pilih algoritma, lalu bandingkan alokasi dan waktu penyelesaian.</p>
+  </div></header>
+  <main class="layout">
+    <aside class="controls" aria-label="Pengaturan simulasi">
+      <h2>Atur simulasi</h2>
+      <form id="settingsForm">
+        <div class="form-field"><label for="method">Algoritma solusi</label><select id="method"><option value="iterative">Iteratif · bottom-up</option><option value="recursive">Rekursif · memoization</option></select></div>
+        <div class="form-field"><label for="size">Ukuran input · pasien (n)</label><input id="size" type="number" min="1" max="1000" value="36" required><small>Hingga 1.000 pasien agar metode rekursif bermemoisasi tetap stabil.</small></div>
+        <div class="form-field"><label for="capacity">Kapasitas · bed-day (W)</label><input id="capacity" type="number" min="5" max="200" value="90" required></div>
+        <div class="form-field"><label for="scenario">Pola data perbandingan</label><select id="scenario"><option value="dataset">Dataset pasien</option><option value="light">Kasus ringan rekursif</option><option value="dense">Kasus padat rekursif</option></select><p class="help" id="scenarioHelp">Data perbandingan memakai dataset yang dipilih atau data simulasi.</p></div>
+        <div class="form-field upload-field"><label for="csv">Data pasien · CSV</label><input id="csv" type="file" accept=".csv,text/csv" aria-describedby="csvHint"><p class="help" id="csvHint">Pilih file, lalu klik <strong>Muat dataset CSV</strong>. Data diproses di browser pada perangkat ini.</p><div class="dataset-status" id="datasetStatus" role="status" aria-live="polite">Data simulasi aktif.</div></div>
+        <button class="action-load" id="loadCsv" type="button">Muat dataset CSV</button>
+        <button class="action-solve" id="solve" type="button">Cari alokasi pasien</button>
+        <button class="action-compare" id="compare" type="button">Bandingkan waktu</button>
+      </form>
+      <p id="status" role="status" aria-live="polite">Data pasien simulasi siap digunakan.</p>
+    </aside>
+    <section class="results" aria-label="Hasil analisis">
+      <div class="metrics">
+        <div><span>Prioritas terpilih</span><strong id="total">—</strong><small>poin maksimum</small></div>
+        <div><span>Kapasitas terpakai</span><strong id="used">— / —</strong><small>bed-day</small></div>
+        <div><span>Pasien terpilih</span><strong id="count">—</strong><small id="countNote">dari — pasien</small></div>
+        <div><span>Waktu solusi · ms</span><strong id="time">—</strong><small id="ops">— operasi dasar</small></div>
+      </div>
+      <section class="comparison" aria-label="Perbandingan waktu algoritma">
+        <div><h2>Perbandingan waktu</h2><p class="muted" id="chartCapacity">Kapasitas tetap 90 bed-day pada setiap ukuran input.</p>
+          <div class="legend"><span><i class="blue"></i>Iteratif</span><span><i class="coral"></i>Rekursif</span></div>
+          <p class="muted" id="scenarioNote">Data memakai pasien yang dipilih. Sumbu X = jumlah pasien (n), sumbu Y = waktu rata-rata (ms). Setiap titik adalah rata-rata 5 pengukuran; nilainya sama dengan tabel.</p>
+          <div class="chart-wrap"><canvas id="chart" role="img" aria-label="Grafik perbandingan waktu eksekusi iteratif dan rekursif">Grafik waktu kedua algoritma tampil setelah perbandingan dijalankan.</canvas></div>
+          <p class="muted" id="chartNote">Grafik akan muncul setelah perbandingan dijalankan.</p>
+        </div>
+        <div><h2>Data pengukuran</h2><p class="muted">n = ukuran input; waktu ditulis dalam milidetik.</p><div class="table-scroll">
+          <table class="measurement-table"><thead><tr><th>n</th><th>Iteratif<br>(ms)</th><th>Rekursif<br>(ms)</th><th>Sel DP<br>iteratif</th><th>State<br>rekursif</th></tr></thead><tbody id="bench"><tr><td colspan="5" class="empty">Jalankan perbandingan untuk mengisi tabel waktu.</td></tr></tbody></table>
+        </div></div>
+      </section>
+      <details><summary>Rincian pasien <span id="chosenLabel">Belum dihitung</span></summary><p class="muted" id="patientNote">Hasil alokasi pasien akan tampil di sini.</p><div class="table-scroll">
+        <table class="patient-table"><thead><tr><th>ID</th><th>Pasien / kondisi</th><th>Bed-day</th><th>Prioritas</th><th>Status</th></tr></thead><tbody id="patients"><tr><td colspan="5" class="empty">Jalankan algoritma untuk melihat alokasi pasien.</td></tr></tbody></table>
+      </div></details>
+      <footer>Iteratif mengisi semua sel DP; rekursif dengan memoization menghitung state yang dikunjungi. Keduanya memiliki waktu O(n · W).<br>Skor Emergency 100, Urgent 80, Elective 50 (tipe lain 60) adalah asumsi simulasi, bukan rekomendasi klinis. <a href="https://www.kaggle.com/datasets/prasad22/healthcare-dataset" target="_blank" rel="noreferrer">Healthcare Dataset (Kaggle)</a>.</footer>
+    </section>
+  </main>
+</body>
+</html>
+```
+
+## A.2 `style.css`
+
+```css
+:root {
+  --ink: #172033;
+  --muted: #687386;
+  --paper: #f4f6f9;
+  --line: #dfe5ec;
+  --blue: #315fe8;
+  --coral: #d96d4c;
+  --teal: #075e68;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.55 Inter, "Aptos", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 270px;
+  padding: 42px clamp(24px, 5vw, 72px);
+  display: flex;
+  align-items: center;
+  background: linear-gradient(112deg, #064e59 0%, #08727d 47%, #d5e8e8 100%);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -220px;
+  right: 3%;
+  width: 460px;
+  height: 460px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 35px rgb(255 255 255 / 7%), 0 0 0 75px rgb(255 255 255 / 5%);
+}
+
+.hero-copy { width: min(100%, 900px); color: #fff; }
+.hero h1 { max-width: 850px; margin: 0 0 14px; font-size: clamp(32px, 4.4vw, 56px); line-height: 1.08; letter-spacing: -.04em; }
+.hero p { max-width: 760px; margin: 0; color: #e6f3f4; font-size: 16px; }
+
+.layout {
+  width: min(1600px, 100%);
+  margin: auto;
+  padding: 30px clamp(18px, 4vw, 64px) 48px;
+  display: grid;
+  grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+
+.controls { position: sticky; top: 16px; min-width: 0; padding: 2px 26px 15px 0; border-right: 1px solid var(--line); }
+.results { min-width: 0; }
+h2 { margin: 0 0 5px; font-size: 19px; line-height: 1.35; letter-spacing: -.025em; }
+
+.controls form { display: grid; gap: 11px; }
+.form-field { display: grid; min-width: 0; gap: 5px; }
+.controls label { font-size: 13px; font-weight: 700; }
+.controls input, .controls select {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 5px;
+  padding: 9px 11px;
+  border: 1px solid #d4dce7;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.controls input[type="file"] { min-height: 44px; padding: 8px; font-size: 12px; }
+.controls input:focus-visible, .controls select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid rgb(49 95 232 / 24%); outline-offset: 2px; }
+.help { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.dataset-status { display: flex; align-items: flex-start; gap: 6px; min-width: 0; padding: 7px 9px; border: 1px solid #dfe5ec; border-radius: 7px; background: #f7f8fa; color: var(--muted); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.dataset-status.active { border-color: #b8dfce; background: #edf8f2; color: #17633d; font-weight: 650; }
+.dataset-status.active::before { content: "✓"; flex: 0 0 auto; font-weight: 800; }
+.controls button { min-height: 44px; margin-top: 3px; padding: 10px 13px; border: 1px solid transparent; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 5px rgb(23 32 51 / 9%); transition: background .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+.controls button:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgb(23 32 51 / 13%); }
+.controls button:active { transform: translateY(0); }
+.action-load { background: #08727d; color: #fff; }
+.action-load:hover { background: #065e68; }
+.action-solve { background: var(--blue); color: #fff; }
+.action-solve:hover { background: #244ac1; }
+.action-compare { border-color: #cdd7e5 !important; background: #fff; color: #33445f; }
+.action-compare:hover { border-color: #9eacc1 !important; background: #f8faff; }
+#status { min-height: 36px; margin: 13px 0 0; color: var(--teal); font-size: 12px; font-weight: 650; }
+.muted { color: var(--muted); font-size: 12px; }
+.controls > .muted { margin: 8px 0; }
+
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.metrics > div { min-width: 0; padding: 0 15px; border-left: 1px solid var(--line); }
+.metrics > div:first-child { padding-left: 0; border: 0; }
+.metrics span, .metrics small { display: block; color: var(--muted); font-size: 12px; }
+.metrics span { font-weight: 700; }
+.metrics strong { display: block; margin: 4px 0; font-size: clamp(21px, 2.3vw, 27px); line-height: 1.2; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+
+.comparison { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(285px, .8fr); gap: 28px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.comparison > div { min-width: 0; }
+.comparison .muted { margin: 5px 0 10px; line-height: 1.45; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; color: var(--muted); font-size: 12px; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+.legend .coral { background: var(--coral); }
+.chart { display: block; width: 100%; height: auto; min-height: 215px; overflow: visible; }
+.chart text { fill: var(--muted); font: 11px Inter, system-ui, sans-serif; }
+.gridline { stroke: var(--line); stroke-width: 1; }
+
+.table-scroll { min-width: 0; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { padding: 9px 7px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; white-space: nowrap; }
+td { padding: 9px 7px; border-bottom: 1px solid #e9edf2; }
+.measurement-table { min-width: 480px; table-layout: fixed; }
+.measurement-table th, .measurement-table td { text-align: center; }
+.patient-table { min-width: 650px; table-layout: fixed; }
+.patient-table th, .patient-table td { text-align: center; }
+.patient-table th:nth-child(1) { width: 72px; }
+.patient-table th:nth-child(2) { width: 30%; }
+.patient-table th:nth-child(3), .patient-table th:nth-child(4) { width: 15%; }
+.patient-table th:nth-child(5) { width: 24%; }
+.patient-table td { overflow-wrap: anywhere; }
+tbody tr:last-child td { border: 0; }
+tbody tr:hover { background: #f8f9fb; }
+.num { font-variant-numeric: tabular-nums; }
+.empty { padding: 18px; color: var(--muted); text-align: center; }
+details { padding: 18px 0; border-bottom: 1px solid var(--line); }
+summary { display: flex; justify-content: space-between; gap: 14px; cursor: pointer; font-weight: 750; }
+summary span { color: var(--muted); font-size: 12px; font-weight: 500; }
+details > .muted { margin: 12px 0 4px; }
+footer { padding: 14px 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+footer a { color: #244ac1; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; }
+  .controls { position: static; padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--line); }
+  .controls form { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .controls h2, .controls > #status { grid-column: 1 / -1; }
+  .upload-field, .controls button { grid-column: 1 / -1; }
+  .comparison { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .hero { min-height: 285px; padding: 30px 20px; }
+  .hero h1 { font-size: 35px; }
+  .hero p { font-size: 14px; }
+  .layout { padding: 22px 16px 32px; }
+  .controls form { grid-template-columns: 1fr; }
+  .upload-field, .controls button, .controls h2, .controls > #status { grid-column: auto; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 0; }
+  .metrics > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .metrics strong { font-size: 23px; }
+  .chart { min-height: 185px; }
+}
+
+/* Canvas benchmark dan status aktif untuk versi interaktif AKA2. */
+.chart-wrap { width: 100%; min-width: 0; }
+#chart { display: block; width: 100%; height: 250px; }
+.table-note { margin: 12px 0 4px; }
+@media (max-width: 560px) { #chart { height: 215px; } }
+```
+
+## A.3 `script.js`
+
+```javascript
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const colors = { iterative: '#315fe8', recursive: '#e37a58', grid: '#dfe5ec', text: '#687386' };
+  let imported = null;
+  let lastPoints = [];
+
+  function demoData(n) {
+    let seed = 103;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    return Array.from({ length: n }, (_, i) => ({
+      id: `P${String(i + 1).padStart(3, '0')}`,
+      name: `Pasien simulasi ${i + 1}`,
+      weight: 1 + Math.floor(random() * 12),
+      value: 15 + Math.floor(random() * 86),
+    }));
+  }
+
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted && ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') quoted = !quoted;
+      else if (ch === ',' && !quoted) { row.push(field); field = ''; }
+      else if ((ch === '\n' || ch === '\r') && !quoted) {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(field);
+        if (row.some((cell) => cell.trim())) rows.push(row);
+        row = []; field = '';
+      } else field += ch;
+    }
+    row.push(field);
+    if (row.some((cell) => cell.trim())) rows.push(row);
+    if (quoted) throw new Error('Tanda kutip pada CSV belum berpasangan.');
+    if (rows.length < 2) throw new Error('CSV harus berisi judul kolom dan data pasien.');
+
+    const normalize = (s) => s.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const headers = rows[0].map(normalize);
+    const col = (...names) => headers.findIndex((h) => names.includes(h));
+    const wi = col('weight', 'bed_day', 'bed_days', 'length_of_stay_days', 'length_of_stay', 'time_in_hospital');
+    const vi = col('value', 'priority', 'priority_score');
+    const ai = col('date_of_admission', 'admission_date');
+    const di = col('discharge_date');
+    const ti = col('admission_type', 'admissiontype');
+    const ni = col('medical_condition', 'medicalcondition', 'primary_diagnosis', 'name');
+    if (wi < 0 && (ai < 0 || di < 0)) throw new Error('CSV perlu kolom lama rawat atau tanggal masuk dan keluar.');
+
+    const days = (value) => {
+      const text = String(value || '').trim();
+      let match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      let year, month, day;
+      if (match) [, year, month, day] = match.map(Number);
+      else {
+        match = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+        if (match) [, month, day, year] = match.map(Number);
+      }
+      if (match) {
+        const timestamp = Date.UTC(year, month - 1, day), date = new Date(timestamp);
+        return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+          ? timestamp / 86400000 : NaN;
+      }
+      const date = Date.parse(text);
+      return Number.isFinite(date) ? Math.floor(date / 86400000) : NaN;
+    };
+    const priority = (type) => {
+      const value = String(type || '').toLowerCase();
+      return value.includes('emergency') ? 100 : value.includes('urgent') ? 80 : value.includes('newborn') ? 70 : value.includes('elective') ? 50 : 60;
+    };
+    const patients = rows.slice(1).map((data, i) => {
+      const rawWeight = wi >= 0 ? Number(data[wi]) : days(data[di]) - days(data[ai]);
+      const weight = wi >= 0 ? Math.round(rawWeight) : rawWeight >= 0 ? Math.max(1, Math.round(rawWeight)) : NaN;
+      const value = Math.round(vi >= 0 ? Number(data[vi]) : priority(data[ti]));
+      return {
+        id: `P${String(i + 1).padStart(3, '0')}`,
+        name: ni >= 0 ? data[ni] || `Pasien ${i + 1}` : `Pasien ${i + 1}`,
+        weight,
+        value,
+      };
+    });
+    const validPatients = patients.filter((p) => Number.isSafeInteger(p.weight) && p.weight > 0 && Number.isSafeInteger(p.value) && p.value > 0 && p.value <= 2000000);
+    if (!validPatients.length) throw new Error('Tidak ada data pasien valid di CSV. Periksa tanggal, lama rawat, dan skor prioritas.');
+    return { patients: validPatients, skipped: patients.length - validPatients.length };
+  }
+
+  function comparisonData(n, W, scenario) {
+    if (scenario === 'light') return Array.from({ length: n }, (_, i) => ({ id: `P${i + 1}`, name: 'Kasus ringan', weight: W + 1, value: 60 }));
+    if (scenario === 'dense') return Array.from({ length: n }, (_, i) => ({ id: `P${i + 1}`, name: 'Kasus padat', weight: 1, value: 60 }));
+    return imported ? imported.slice(0, n) : demoData(n);
+  }
+
+  function iterative(items, W) {
+    const n = items.length;
+    const dp = Array.from({ length: n + 1 }, () => new Int32Array(W + 1));
+    let operations = 0;
+    for (let i = 1; i <= n; i++) {
+      const { weight, value } = items[i - 1];
+      for (let c = 0; c <= W; c++) {
+        dp[i][c] = weight <= c ? Math.max(dp[i - 1][c], dp[i - 1][c - weight] + value) : dp[i - 1][c];
+        operations++;
+      }
+    }
+    const chosen = [];
+    for (let i = n, c = W; i > 0; i--) {
+      if (dp[i][c] !== dp[i - 1][c]) { chosen.push(i - 1); c -= items[i - 1].weight; }
+    }
+    return { value: dp[n][W], chosen: chosen.reverse(), operations };
+  }
+
+  // 0/1 Knapsack rekursif top-down dengan memo: paling banyak n·(W+1) state.
+  function recursive(items, W) {
+    const n = items.length;
+    const memo = Array.from({ length: n + 1 }, () => new Int32Array(W + 1).fill(-1));
+    let operations = 0;
+    function best(i, c) {
+      if (i === n || c === 0) return 0;
+      if (memo[i][c] !== -1) return memo[i][c];
+      operations++;
+      const item = items[i];
+      const skip = best(i + 1, c);
+      const take = item.weight <= c ? item.value + best(i + 1, c - item.weight) : -1;
+      return (memo[i][c] = Math.max(skip, take));
+    }
+    const value = best(0, W), chosen = [];
+    for (let i = 0, c = W; i < n && c > 0; i++) {
+      if (best(i, c) !== best(i + 1, c)) { chosen.push(i); c -= items[i].weight; }
+    }
+    return { value, chosen, operations };
+  }
+
+  function inputs() {
+    const size = $('size'), capacity = $('capacity');
+    const maxN = imported ? imported.length : 1000;
+    const n = Math.max(1, Math.min(maxN, Number.parseInt(size.value, 10) || 36));
+    const W = Math.max(5, Math.min(200, Number.parseInt(capacity.value, 10) || 90));
+    size.min = '1'; size.max = String(maxN); size.value = n; capacity.value = W;
+    return { n, W, items: imported ? imported.slice(0, n) : demoData(n) };
+  }
+
+  function measure(fn, items, W) {
+    fn(items, W); // pemanasan agar pemanggilan pertama tidak mendominasi waktu.
+    let result, total = 0;
+    for (let i = 0; i < 5; i++) {
+      const start = performance.now(); result = fn(items, W); total += performance.now() - start;
+    }
+    return { ...result, ms: total / 5 };
+  }
+
+  function renderPatients(items, result) {
+    const selected = new Set(result.chosen);
+    const shown = items.slice(0, 500);
+    $('patientNote').textContent = items.length > shown.length ? `Menampilkan 500 dari ${items.length.toLocaleString('id-ID')} pasien agar tabel tetap ringan.` : `${items.length.toLocaleString('id-ID')} pasien ditampilkan.`;
+    $('patients').innerHTML = shown.map((p, i) => `<tr><td>${p.id}</td><td>${p.name.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])}</td><td class="num">${p.weight}</td><td class="num">${p.value}</td><td>${selected.has(i) ? 'Dialokasikan' : 'Tidak dipilih'}</td></tr>`).join('');
+  }
+
+  function solve() {
+    const { W, items } = inputs();
+    const method = $('method').value;
+    const result = measure(method === 'recursive' ? recursive : iterative, items, W);
+    const used = result.chosen.reduce((sum, i) => sum + items[i].weight, 0);
+    $('total').textContent = result.value.toLocaleString('id-ID');
+    $('used').textContent = `${used} / ${W}`;
+    $('count').textContent = result.chosen.length;
+    $('countNote').textContent = `dari ${items.length} pasien`;
+    $('ops').textContent = `${result.operations.toLocaleString('id-ID')} operasi dasar`;
+    $('time').textContent = result.ms.toFixed(3).replace('.', ',');
+    $('chosenLabel').textContent = method === 'recursive' ? 'Rekursif + memo' : 'Iteratif bottom-up';
+    renderPatients(items, result);
+    $('status').textContent = `Solusi ${method === 'recursive' ? 'rekursif bermemoisasi' : 'iteratif'} selesai; ${result.operations.toLocaleString('id-ID')} state dihitung.`;
+  }
+
+  function draw(points, W) {
+    const canvas = $('chart'), box = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(box.width * dpr));
+    canvas.height = Math.max(1, Math.round(box.height * dpr));
+    const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+    const width = box.width, height = box.height, pad = { l: 54, r: 12, t: 12, b: 30 };
+    const plotW = Math.max(1, width - pad.l - pad.r), plotH = Math.max(1, height - pad.t - pad.b);
+    const maxX = Math.max(1, ...points.map((p) => p.n));
+    const maxY = Math.max(0.01, ...points.flatMap((p) => [p.iter, p.rec])) * 1.15;
+    ctx.clearRect(0, 0, width, height); ctx.font = '11px system-ui'; ctx.fillStyle = colors.text;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + plotH * i / 4;
+      ctx.strokeStyle = colors.grid; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(width - pad.r, y); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillText((maxY * (1 - i / 4)).toFixed(maxY < 1 ? 2 : 1), pad.l - 7, y + 4);
+    }
+    for (const [key, color] of [['iter', colors.iterative], ['rec', colors.recursive]]) {
+      ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+      points.forEach((p, i) => {
+        const x = pad.l + plotW * p.n / maxX, y = pad.t + plotH * (1 - p[key] / maxY);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+      points.forEach((p) => {
+        const x = pad.l + plotW * p.n / maxX, y = pad.t + plotH * (1 - p[key] / maxY);
+        ctx.beginPath(); ctx.fillStyle = color; ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    ctx.fillStyle = colors.text; ctx.textAlign = 'center'; ctx.fillText('Jumlah pasien (n)', pad.l + plotW / 2, height - 3);
+    ctx.save(); ctx.translate(12, pad.t + plotH / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Waktu (ms)', 0, 0); ctx.restore();
+    $('chartNote').textContent = `Kapasitas ${W} bed-day · waktu rata-rata 5 pengukuran dalam milidetik.`;
+  }
+
+  function compare() {
+    const { n, W } = inputs(), scenario = $('scenario').value;
+    const sizes = [...new Set(Array.from({ length: 9 }, (_, i) => Math.max(1, Math.round(n ** (i / 8)))))];
+    const points = sizes.map((size) => {
+      const items = comparisonData(size, W, scenario);
+      const iter = measure(iterative, items, W), rec = measure(recursive, items, W);
+      if (iter.value !== rec.value) throw new Error(`Hasil algoritma berbeda pada n=${size}.`);
+      return { n: size, iter: iter.ms, rec: rec.ms, iterOps: iter.operations, recOps: rec.operations };
+    });
+    lastPoints = points;
+    $('bench').innerHTML = points.map((p) => `<tr><td>${p.n}</td><td class="num">${p.iter.toFixed(4).replace('.', ',')}</td><td class="num">${p.rec.toFixed(4).replace('.', ',')}</td><td class="num">${p.iterOps.toLocaleString('id-ID')}</td><td class="num">${p.recOps.toLocaleString('id-ID')}</td></tr>`).join('');
+    draw(points, W);
+    $('chartCapacity').textContent = `Kapasitas tetap ${W} bed-day pada setiap ukuran input.`;
+    $('scenarioNote').textContent = `${scenarioText(scenario)} Sumbu X = jumlah pasien (n); sumbu Y = waktu rata-rata (ms). Setiap titik adalah rata-rata 5 pengukuran; nilainya sama dengan tabel.`;
+    $('status').textContent = 'Perbandingan iteratif dan rekursif selesai.';
+  }
+
+  function scenarioText(value) {
+    return value === 'light'
+      ? 'Kasus ringan memoization: lama rawat melebihi kapasitas sehingga sedikit state dihitung.'
+      : value === 'dense'
+        ? 'Kasus padat memoization: lama rawat satu bed-day sehingga banyak state kapasitas dicapai.'
+        : 'Data memakai pasien yang dipilih (CSV atau simulasi).';
+  }
+
+  $('settingsForm').addEventListener('submit', (event) => event.preventDefault());
+  $('solve').addEventListener('click', solve);
+  $('compare').addEventListener('click', compare);
+  $('method').addEventListener('change', solve);
+  $('scenario').addEventListener('change', () => {
+    $('scenarioHelp').textContent = scenarioText($('scenario').value);
+  });
+  $('loadCsv').addEventListener('click', async () => {
+    const file = $('csv').files[0], previous = imported;
+    if (!file) {
+      $('status').textContent = 'Pilih file CSV terlebih dahulu, lalu klik Muat dataset CSV.';
+      return;
+    }
+    try {
+      const parsed = parseCSV(await file.text());
+      imported = parsed.patients.slice(0, 1000);
+      $('size').value = Math.min(36, imported.length);
+      const notes = [];
+      if (parsed.skipped) notes.push(`${parsed.skipped} baris tidak valid dilewati`);
+      if (parsed.patients.length > imported.length) notes.push(`dibatasi ${imported.length} dari ${parsed.patients.length.toLocaleString('id-ID')} pasien`);
+      $('datasetStatus').classList.add('active');
+      $('datasetStatus').textContent = `${file.name} · ${imported.length.toLocaleString('id-ID')} pasien dimuat${notes.length ? ` · ${notes.join(' · ')}` : ''}`;
+      solve(); compare();
+      $('status').textContent = `Dataset CSV berhasil dimuat. ${imported.length.toLocaleString('id-ID')} pasien siap digunakan.`;
+    } catch (error) {
+      imported = previous;
+      $('status').textContent = `CSV tidak dapat dimuat: ${error.message}${previous ? ' Dataset aktif sebelumnya tetap digunakan.' : ''}`;
+      if (!previous) {
+        $('datasetStatus').classList.remove('active');
+        $('datasetStatus').textContent = 'Data simulasi aktif.';
+      }
+    }
+  });
+
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (lastPoints.length) draw(lastPoints, Number($('capacity').value)); }, 180); });
+  solve(); compare();
+})();
+```
