@@ -465,6 +465,243 @@ Baca dimensi canvas dari layout, ubah resolusi internal canvas sesuai `devicePix
 - Event `resize` menunggu 180 ms setelah perubahan ukuran sebelum menggambar ulang grafik agar tidak bekerja berulang pada setiap pixel resize.
 - Pemanggilan akhir `solve(); compare();` mengisi tampilan pertama ketika halaman selesai dimuat.
 
+## 12.14 Peta hubungan fungsi
+
+Bagian ini menghubungkan fungsi berdasarkan alur pemanggilannya. Fungsi yang tampak terpisah sebenarnya bekerja sebagai satu rangkaian.
+
+```text
+Halaman selesai dibuka
+  ├─ solve()
+  │    ├─ inputs()                 membaca n, W, dan data pasien
+  │    ├─ measure(iterative/recursive, items, W)
+  │    │    ├─ menjalankan pemanasan
+  │    │    └─ menjalankan solver 5 kali untuk waktu rata-rata
+  │    ├─ renderPatients()         menampilkan pasien terpilih
+  │    └─ memperbarui kartu metrik dan status
+  └─ compare()
+       ├─ inputs()
+       ├─ comparisonData()         memilih CSV, data demo, atau skenario
+       ├─ measure(iterative) dan measure(recursive)
+       ├─ menulis tabel pengukuran
+       └─ draw()                   menggambar grafik
+
+Klik tombol / ubah pilihan
+  └─ event listener di bagian akhir script.js memanggil solve() atau compare()
+```
+
+Jadi, `iterative()` dan `recursive()` adalah mesin pemecah masalahnya. Keduanya menerima bentuk data yang sama, yaitu `items` dan `W`, kemudian mengembalikan bentuk hasil yang sama: `value`, `chosen`, dan `operations`. Kesamaan bentuk hasil membuat `solve()` dapat memakai salah satu solver tanpa mengubah cara memperbarui tampilan.
+
+## 12.15 Cara membaca penanda operasi dasar
+
+Penanda `[OD-I]` dan `[OD-R]` di contoh berkomentar berikut adalah penanda belajar. Baris bertanda tersebut menunjukkan tepatnya kapan properti `operations` dalam source asli bertambah.
+
+- `[OD-I]` berarti **satu transisi/sel DP iteratif dievaluasi**. Untuk setiap pasien, program mengunjungi kapasitas 0 sampai W. Maka angka penghitung persis `n×(W+1)`.
+- `[OD-R]` berarti **satu state rekursif non-dasar baru dihitung**. Ini terjadi hanya setelah base case dan pemeriksaan memo terlewati. Cache hit tidak dihitung lagi. State dengan kapasitas 0 juga base case, jadi tidak menambah counter.
+- Angka yang tampil adalah **model hitung operasi untuk membandingkan banyaknya kerja algoritma**, bukan jumlah semua instruksi JavaScript, akses memori, pemanggilan fungsi, atau operasi prosesor. Untuk analisis asimtotik, model satu kerja konstan per sel/state cukup untuk menghasilkan O(nW).
+- Alokasi array, pengecekan kondisi, backtracking untuk mencari pilihan pasien, dan penyalinan/format tampilan tidak ditambahkan ke counter. Pekerjaan itu tetap masuk dalam analisis waktu total, tetapi tidak masuk angka penghitung yang ditampilkan. Backtracking menambah O(n), sedangkan pengisian tabel/memo mendominasi dengan O(nW).
+
+### Kompleksitas dan peran fungsi lain
+
+`n` adalah banyak pasien, `W` kapasitas, `L` jumlah karakter CSV, dan `k` jumlah pasien yang terpilih. “Dihitung counter?” menjawab apakah fungsi tersebut menaikkan angka **operasi dasar** pada kartu/tabel. Fungsi yang tidak menaikkan counter tetap mengerjakan pekerjaan lain.
+
+| Fungsi | Tugas dan terhubung ke | Waktu/ruang utama | Dihitung counter algoritma? |
+| --- | --- | --- | --- |
+| `demoData(n)` | Membuat data simulasi; dipakai `inputs()` dan `comparisonData()` | O(n) waktu, O(n) data | Tidak |
+| `parseCSV(text)` | Membaca CSV, memetakan kolom, validasi pasien; dipanggil event **Muat dataset CSV** | O(L) waktu dan ruang | Tidak |
+| `comparisonData(n,W,scenario)` | Menyediakan data untuk satu titik pengukuran | O(n) waktu dan ruang | Tidak |
+| `iterative(items,W)` | Mengisi DP dan backtracking; dipanggil `solve()`/`measure()`/`compare()` | O(nW) waktu, O(nW) ruang | Ya: satu tambah counter per sel DP |
+| `recursive(items,W)` | Menghitung state take/skip dengan memo, lalu merekonstruksi pilihan | O(nW) waktu terburuk, O(nW) memo + O(n) stack | Ya: satu tambah counter per cache miss non-dasar |
+| `inputs()` | Membaca/membatasi n dan W serta menyiapkan daftar pasien | O(n) waktu/ruang karena membuat atau menyalin daftar | Tidak |
+| `measure(fn,items,W)` | Satu pemanasan dan lima pengukuran; dipakai `solve()` dan `compare()` | Enam pemanggilan `fn`; konstanta kali biaya solver | Mengembalikan counter dari solver, tidak punya counter sendiri |
+| `renderPatients(items,result)` | Mengubah maksimal 500 pasien menjadi baris tabel; dipanggil `solve()` | O(min(n,500)+k) waktu, O(k) untuk Set pilihan | Tidak |
+| `solve()` | Menghubungkan input, solver terpilih, metrik, rincian pasien | Biaya solver + O(n) pekerjaan ringkas | Menampilkan counter solver |
+| `draw(points,W)` | Menggambar grafik Canvas dari titik benchmark | O(p), p paling banyak 9 titik | Tidak |
+| `compare()` | Mengukur dua solver pada sampai sembilan ukuran input, mengisi tabel/grafik | Paling banyak 9 ukuran × pengukuran solver; asimtotik O(nW) untuk jumlah ukuran tetap | Menampilkan counter kedua solver |
+| `scenarioText(value)` | Menghasilkan keterangan pola data | O(1) | Tidak |
+| Event listener | Memanggil `solve()`, `compare()`, atau membaca CSV ketika user beraksi | Bergantung pada fungsi yang dipanggil | Tidak secara langsung |
+
+Rumus tabel adalah model biaya utama, bukan jaminan waktu milidetik. `performance.now()` mengukur waktu nyata pada perangkat/browser; waktu bisa berbeda menurut CPU, browser, dan kondisi perangkat. Di sinilah pengguna sebaiknya membaca **kolom operasi/state** sebagai ukuran kerja algoritma dan **kolom ms** sebagai durasi hasil pengukuran.
+
+### Hitungan kertas iteratif
+
+Pada setiap pasangan `(i,c)`, program mengisi satu sel `dp[i][c]`. `i` bergerak dari 1 sampai n dan `c` dari 0 sampai W.
+
+```text
+pasien yang diproses = n
+kapasitas per pasien = W+1   (kapasitas 0 juga dikunjungi)
+counter iteratif     = n×(W+1)
+
+n=36, W=90:
+  36×(90+1) = 36×91 = 3.276 sel/transisi [OD-I]
+
+n=177, W=200:
+  177×(200+1) = 177×201 = 35.577 sel/transisi [OD-I]
+```
+
+### Hitungan kertas rekursif bermemoisasi
+
+State solver adalah pasangan `(i,c)`: indeks pasien berikutnya dan kapasitas yang tersisa. Counter hanya bertambah untuk state yang benar-benar dihitung pertama kali, bukan ketika jawaban ditemukan di memo.
+
+```text
+0 ≤ i < n dan 1 ≤ c ≤ W untuk state non-dasar
+jumlah maksimum state yang dapat dihitung = n×W
+counter rekursif = jumlah cache miss non-dasar aktual
+counter rekursif ≤ n×W
+```
+
+Untuk n=36 dan W=90, batas ketat berdasarkan domain state non-dasar adalah `36×90=3.240`. Aplikasi boleh menuliskan batas yang lebih longgar `36×91=3.276` jika memakai jumlah kolom tabel sebagai batas sederhana; keduanya menyederhana menjadi O(nW). Penghitung yang terlihat di UI bukan batas itu, melainkan jumlah aktual yang dihitung.
+
+Sesuai fungsi `best()` di bawah:
+
+- **Pola ringan:** bobot setiap pasien 91, sementara W=90. Semua pilihan “ambil” tidak layak, sehingga hanya ada satu state non-dasar untuk setiap indeks pasien: `36` state.
+- **Pola padat:** semua bobot 1 dan jumlah pasien hanya 36. Di indeks ke-i, kapasitas yang mungkin adalah 90, 89, ..., `90-i`, berjumlah `i+1`. Maka hitungannya `1+2+...+36 = 36×37/2 = 666` cache miss non-dasar.
+- **Iteratif di dua pola itu:** tetap `3.276` transisi karena semua sel tabel diisi, sekalipun banyak sel bernilai nol.
+
+Waktu terburuk kedua solver adalah O(nW). Iteratif selalu mengunjungi semua sel; memoized recursive hanya menghitung state yang terjangkau dan belum ada di cache. Ruang keduanya O(nW) untuk tabel/memo. Recursive juga menggunakan stack hingga O(n). Penghitung pada UI membantu melihat pola state, tetapi tidak menggantikan pengukuran waktu milidetik.
+
+## 12.16 Bedah kode iteratif dengan penanda
+
+Contoh di bawah sama dengan fungsi `iterative()` pada `script.js`, dengan komentar pembelajaran ditambahkan. Komentar `[OD-I]` tidak mengubah program. Baris `operations++` adalah counter yang benar-benar ada pada source asli.
+
+```javascript
+function iterative(items, W) {
+  const n = items.length; // n: banyak pasien yang diproses.
+
+  // Tabel baris pasien 0..n, kolom kapasitas 0..W.
+  // Ruang: (n+1)×(W+1) angka, yaitu O(nW).
+  const dp = Array.from({ length: n + 1 }, () => new Int32Array(W + 1));
+  let operations = 0;
+
+  // Loop luar: tambah satu pasien pada setiap baris.
+  for (let i = 1; i <= n; i++) {
+    const { weight, value } = items[i - 1]; // destructuring objek pasien.
+
+    // Loop dalam: evaluasi semua kapasitas termasuk c=0.
+    for (let c = 0; c <= W; c++) {
+      // Recurrence: maksimum antara melewati pasien dan mengambilnya.
+      // Jika bobot lebih besar dari c, pasien tidak dapat diambil.
+      dp[i][c] = weight <= c
+        ? Math.max(dp[i - 1][c], dp[i - 1][c - weight] + value)
+        : dp[i - 1][c];
+
+      operations++; // [OD-I] SATU sel/transisi DP dievaluasi.
+    }
+  }
+
+  // Backtracking: baca tabel dari pasien terakhir untuk mengetahui pilihan.
+  // Ini O(n), dan tidak menambah operations.
+  const chosen = [];
+  for (let i = n, c = W; i > 0; i--) {
+    if (dp[i][c] !== dp[i - 1][c]) {
+      chosen.push(i - 1);          // pasien ke-i (index array i-1) diambil.
+      c -= items[i - 1].weight;    // kapasitas sisa dikurangi bobot pasien.
+    }
+  }
+
+  return { value: dp[n][W], chosen: chosen.reverse(), operations };
+}
+```
+
+### Membaca syntax dan alurnya
+
+1. `items.length` mengambil banyak pasien. `const` berarti referensi variabel tidak akan diarahkan ulang.
+2. `Array.from({ length: n+1 }, callback)` membangun baris sebanyak `n+1`. `new Int32Array(W+1)` membuat kolom angka 32-bit dan awalnya bernilai nol.
+3. Dua `for` bersarang berarti pekerjaan pengisian dikalikan: n baris pasien kali W+1 kolom kapasitas.
+4. `items[i-1]` karena indeks array JavaScript dimulai dari 0, sementara nomor baris DP dimulai dari 1.
+5. Operator ternary `kondisi ? nilai_jika_benar : nilai_jika_salah` memilih rumus. `Math.max(a,b)` menerapkan keputusan ambil/lewati.
+6. `operations++` berada sekali di dalam loop terdalam, sehingga jumlah kenaikannya tepat sama dengan banyak pasangan `(i,c)`.
+7. Backtracking tidak menghitung ulang optimum. Ia melihat apakah nilai baris sekarang berbeda dari nilai jika pasien dilewati. Bila berbeda, pasien tersebut diperlukan dalam solusi yang dibangun tabel.
+8. `chosen.reverse()` membalik urutan karena pasien ditemukan dari indeks terakhir ke awal.
+
+### Kaitan ke hasil website
+
+`measure()` menerima `iterative` sebagai `fn`, menjalankannya, lalu membawa kembali `value`, `chosen`, dan `operations` bersama waktu rata-rata. `solve()` menampilkan nilai, kapasitas, jumlah pasien, dan operasi. `compare()` memakai nilai `operations` untuk kolom **Sel DP iteratif**. Jadi angka seperti 3.276 pada baris n=36, W=90 adalah `36×91`, bukan milidetik.
+
+## 12.17 Bedah kode rekursif bermemoisasi dengan penanda
+
+Contoh ini juga sama dengan fungsi `recursive()` pada `script.js`, dengan komentar tambahan untuk belajar. Algoritma top-down mulai dari state yang dibutuhkan `(0,W)`. Memo mencegah state yang sama dihitung ulang.
+
+```javascript
+function recursive(items, W) {
+  const n = items.length;
+
+  // Memo memiliki baris indeks pasien dan kolom kapasitas.
+  // -1 berarti belum pernah dihitung; skor sah tidak negatif.
+  const memo = Array.from(
+    { length: n + 1 },
+    () => new Int32Array(W + 1).fill(-1)
+  );
+  let operations = 0;
+
+  function best(i, c) {
+    // Base case: semua pasien sudah diputuskan atau kapasitas habis.
+    // State dasar selesai konstan dan tidak dihitung sebagai [OD-R].
+    if (i === n || c === 0) return 0;
+
+    // Cache hit: state telah dihitung, jadi gunakan jawabannya langsung.
+    // Cache hit tidak menaikkan counter.
+    if (memo[i][c] !== -1) return memo[i][c];
+
+    operations++; // [OD-R] SATU cache miss/state non-dasar baru dihitung.
+    const item = items[i];
+
+    // Cabang 1: lewati pasien i.
+    const skip = best(i + 1, c);
+
+    // Cabang 2: ambil pasien i hanya jika bobotnya muat.
+    // c-item.weight membuat kapasitas masalah berikutnya lebih kecil.
+    const take = item.weight <= c
+      ? item.value + best(i + 1, c - item.weight)
+      : -1;
+
+    // Simpan hasil sebelum mengembalikannya: inilah memoization.
+    return (memo[i][c] = Math.max(skip, take));
+  }
+
+  const value = best(0, W); // mulai dari pasien pertama dan kapasitas penuh.
+
+  // Rekonstruksi jalur pilihan dengan membandingkan skip vs state sekarang.
+  // Pemanggilan best di sini umumnya mengambil jawaban memo/base case.
+  const chosen = [];
+  for (let i = 0, c = W; i < n && c > 0; i++) {
+    if (best(i, c) !== best(i + 1, c)) {
+      chosen.push(i);
+      c -= items[i].weight;
+    }
+  }
+
+  return { value, chosen, operations };
+}
+```
+
+### Membaca syntax dan alurnya
+
+1. `best(i,c)` adalah fungsi di dalam `recursive()`. Fungsi ini dapat membaca `items`, `memo`, dan `operations` dari fungsi luarnya; hubungan ini disebut closure.
+2. **Base case** wajib menghentikan rekursi. Ketika `i===n` atau kapasitas nol, tidak ada keputusan lanjutan sehingga nilai tambahannya 0.
+3. Pemeriksaan memo dilakukan sebelum menghitung cabang. `!== -1` berarti jawaban tersedia. Jika pemeriksaan ini dihilangkan, cabang yang sama dapat dihitung berulang dan kerja dapat tumbuh mendekati O(2^n).
+4. `operations++` hanya terjadi pada cache miss non-dasar. Karena posisinya setelah dua `if`, base case dan cache hit tidak dihitung.
+5. `skip` menghitung jawaban tanpa pasien sekarang. `take` menghitung jawaban dengan pasien sekarang, jika `weight <= c`. Kedua cabang bergerak ke `i+1`, sehingga rekursi maju ke pasien berikutnya dan akan berhenti.
+6. `memo[i][c] = Math.max(skip,take)` menyimpan hasil state. Tanda kurung mengembalikan nilai assignment, sehingga satu baris sekaligus menyimpan dan mengembalikan optimum.
+7. Rekonstruksi sesudah `best(0,W)` menghasilkan nilai optimum. Perbandingan `best(i,c)` dengan `best(i+1,c)` menentukan apakah mengambil pasien i mempertahankan nilai terbaik.
+
+### Rumus rekurensi dan kompleksitasnya
+
+```text
+best(i,c) = 0, jika i=n atau c=0
+best(i,c) = best(i+1,c), jika weight[i] > c
+best(i,c) = max(best(i+1,c), value[i]+best(i+1,c-weight[i])), selain itu
+```
+
+Ada paling banyak n pilihan indeks pasien dan W kapasitas sisa positif untuk state non-dasar. Setiap state baru dihitung satu kali; sesudah itu hasilnya diambil dari memo. Maka waktu terburuk O(nW), ruang memo O(nW), dan stack panggilan O(n). Tanpa memo, rumus cabang ambil/lewati dapat menghasilkan sampai sekitar `2^n` jalur karena submasalah yang sama terulang.
+
+### Kaitan ke tabel dan angka website
+
+`compare()` menjalankan `recursive()` dengan dataset dan kapasitas yang sama seperti `iterative()`. Kolom **State rekursif** berisi nilai `operations` dari fungsi ini: cache miss non-dasar. Angka tersebut bisa lebih kecil daripada sel DP iteratif karena state yang tidak terjangkau tidak dihitung. Angka state tidak selalu berarti rekursif lebih cepat; overhead pemanggilan fungsi dan perangkat juga memengaruhi waktu ms.
+
+## 12.18 Jawaban lisan singkat saat coding on the spot
+
+> “Iteratif memakai tabel `dp[i][c]`. Satu sel menjawab nilai terbaik dari i pasien pertama pada kapasitas c. Loop-nya mengisi n×(W+1) sel, jadi waktunya O(nW), ruangnya O(nW). Rekursif memakai state `(i,c)` dan rumus take/skip yang sama. Memo menyimpan state yang sudah dijawab agar tidak diulang. State non-dasar paling banyak n×W, jadi waktu terburuk O(nW), ruang memo O(nW), dan stack O(n). Counter di program menghitung satu sel untuk iteratif dan satu cache miss non-dasar untuk rekursif; itu metrik kerja model, bukan semua instruksi mesin.”
+
 # 13. Kumpulan syntax yang dipakai
 
 ## JavaScript
