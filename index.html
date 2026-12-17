@@ -17,13 +17,12 @@
         <div class="form-field"><label for="method">Algoritma solusi</label><select id="method"><option value="iterative">Iteratif · bottom-up</option><option value="recursive">Rekursif · memoization</option></select></div>
         <div class="form-field"><label for="size">Ukuran input · pasien (n)</label><input id="size" type="number" min="1" max="1000" value="36" required><small>Hingga 1.000 pasien agar metode rekursif bermemoisasi tetap stabil.</small></div>
         <div class="form-field"><label for="capacity">Kapasitas · bed-day (W)</label><input id="capacity" type="number" min="5" max="200" value="90" required></div>
-        <div class="form-field"><label for="scenario">Pola data perbandingan</label><select id="scenario"><option value="dataset">Dataset pasien</option><option value="light">Kasus ringan rekursif</option><option value="dense">Kasus padat rekursif</option></select><p class="help" id="scenarioHelp">Data perbandingan memakai dataset yang dipilih atau data simulasi.</p></div>
-        <div class="form-field upload-field"><label for="csv">Data pasien · CSV</label><input id="csv" type="file" accept=".csv,text/csv" aria-describedby="csvHint"><p class="help" id="csvHint">Pilih file, lalu klik <strong>Muat dataset CSV</strong>. Data diproses di browser pada perangkat ini.</p><div class="dataset-status" id="datasetStatus" role="status" aria-live="polite">Data simulasi aktif.</div></div>
-        <button class="action-load" id="loadCsv" type="button">Muat dataset CSV</button>
+        <div class="form-field"><label for="scenario">Pola data perbandingan</label><select id="scenario"><option value="dataset">Dataset Healthcare lokal</option><option value="light">Kasus ringan rekursif</option><option value="dense">Kasus padat rekursif</option></select><p class="help" id="scenarioHelp">Perbandingan memakai dataset yang tersimpan di folder proyek.</p></div>
+        <div class="dataset-status" id="datasetStatus" role="status" aria-live="polite">Memuat dataset lokal...</div>
         <button class="action-solve" id="solve" type="button">Cari alokasi pasien</button>
         <button class="action-compare" id="compare" type="button">Bandingkan waktu</button>
       </form>
-      <p id="status" role="status" aria-live="polite">Data pasien simulasi siap digunakan.</p>
+      <p id="status" role="status" aria-live="polite">Sedang membaca dataset dari folder proyek.</p>
     </aside>
     <section class="results" aria-label="Hasil analisis">
       <div class="metrics">

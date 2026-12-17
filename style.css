@@ -75,17 +75,15 @@ h2 { margin: 0 0 5px; font-size: 19px; line-height: 1.35; letter-spacing: -.025e
   color: var(--ink);
   font: inherit;
 }
-.controls input[type="file"] { min-height: 44px; padding: 8px; font-size: 12px; }
 .controls input:focus-visible, .controls select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid rgb(49 95 232 / 24%); outline-offset: 2px; }
 .help { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
-.dataset-status { display: flex; align-items: flex-start; gap: 6px; min-width: 0; padding: 7px 9px; border: 1px solid #dfe5ec; border-radius: 7px; background: #f7f8fa; color: var(--muted); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.dataset-status { min-width: 0; padding: 8px 10px; border: 1px solid #dfe5ec; border-radius: 8px; background: #f7f8fa; color: var(--muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .dataset-status.active { border-color: #b8dfce; background: #edf8f2; color: #17633d; font-weight: 650; }
-.dataset-status.active::before { content: "✓"; flex: 0 0 auto; font-weight: 800; }
+.dataset-status.active::before { content: "✓  "; font-weight: 800; }
+.dataset-status.error { border-color: #f0c7ba; background: #fff3ef; color: #923a24; }
 .controls button { min-height: 44px; margin-top: 3px; padding: 10px 13px; border: 1px solid transparent; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 5px rgb(23 32 51 / 9%); transition: background .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
 .controls button:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgb(23 32 51 / 13%); }
 .controls button:active { transform: translateY(0); }
-.action-load { background: #08727d; color: #fff; }
-.action-load:hover { background: #065e68; }
 .action-solve { background: var(--blue); color: #fff; }
 .action-solve:hover { background: #244ac1; }
 .action-compare { border-color: #cdd7e5 !important; background: #fff; color: #33445f; }
@@ -141,7 +139,7 @@ footer a { color: #244ac1; }
   .controls { position: static; padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--line); }
   .controls form { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
   .controls h2, .controls > #status { grid-column: 1 / -1; }
-  .upload-field, .controls button { grid-column: 1 / -1; }
+  .dataset-status, .controls button { grid-column: 1 / -1; }
   .comparison { grid-template-columns: 1fr; }
 }
 
@@ -151,14 +149,14 @@ footer a { color: #244ac1; }
   .hero p { font-size: 14px; }
   .layout { padding: 22px 16px 32px; }
   .controls form { grid-template-columns: 1fr; }
-  .upload-field, .controls button, .controls h2, .controls > #status { grid-column: auto; }
+  .dataset-status, .controls button, .controls h2, .controls > #status { grid-column: auto; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 0; }
   .metrics > div:nth-child(3) { padding-left: 0; border-left: 0; }
   .metrics strong { font-size: 23px; }
   .chart { min-height: 185px; }
 }
 
-/* Canvas benchmark dan status aktif untuk versi interaktif AKA2. */
+/* Canvas benchmark dan status dataset lokal. */
 .chart-wrap { width: 100%; min-width: 0; }
 #chart { display: block; width: 100%; height: 250px; }
 .table-note { margin: 12px 0 4px; }

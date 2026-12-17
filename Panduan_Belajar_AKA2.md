@@ -22,12 +22,12 @@ Setelah mempelajari modul ini, mahasiswa diharapkan bisa:
 
 ## Ringkasan satu menit
 
-AKA2 adalah aplikasi web yang membantu memahami keputusan alokasi pada kapasitas terbatas. Setiap pasien dipilih sepenuhnya atau dilewati. Lama rawat menjadi bobot, skor prioritas menjadi nilai, dan kapasitas bed-day menjadi batas. Aplikasi menghitung solusi dengan **iteratif bottom-up** atau **rekursif top-down dengan memoization**, lalu menampilkan pasien terpilih. Pengguna juga dapat membaca CSV dan mengukur waktu kedua pendekatan lewat grafik dan tabel.
+AKA2 adalah aplikasi web yang membantu memahami keputusan alokasi pada kapasitas terbatas. Setiap pasien dipilih sepenuhnya atau dilewati. Lama rawat menjadi bobot, skor prioritas menjadi nilai, dan kapasitas bed-day menjadi batas. Aplikasi membaca dataset CSV yang tersimpan di folder proyek, lalu menghitung solusi dengan **iteratif bottom-up** atau **rekursif top-down dengan memoization** dan menampilkan pasien terpilih. Pengguna dapat mengukur waktu kedua pendekatan lewat grafik dan tabel.
 
 ```text
-Data simulasi atau CSV
+Muat otomatis data/healthcare_dataset.csv
         ↓
-Pasien (ID, nama/kondisi, bed-day, prioritas)
+Parse hingga 1.000 pasien dan bentuk (ID, kondisi, bed-day, prioritas)
         ↓
 Pilih algoritma + ukuran n + kapasitas W
         ↓
@@ -230,7 +230,7 @@ Ukuran benchmark dibuat dari `n^(i/8)` untuk `i=0..8`, dibulatkan, lalu nilai ya
 
 | Pola | Bobot | Tujuan eksperimen |
 | --- | --- | --- |
-| Dataset pasien | CSV atau simulasi | Melihat perilaku pada data yang sedang dipakai |
+| Dataset Healthcare lokal | CSV lokal atau simulasi cadangan | Melihat perilaku pada dataset proyek |
 | Kasus ringan rekursif | Semua bobot `W+1` | Sebagian besar opsi ambil tidak layak; state recursive sedikit |
 | Kasus padat rekursif | Semua bobot 1 | Banyak kapasitas sisa terjangkau; state recursive bertambah |
 
@@ -240,25 +240,41 @@ Ukuran benchmark dibuat dari `n^(i/8)` untuk `i=0..8`, dibulatkan, lalu nilai ya
 
 ## Cara termudah
 
-1. Unduh ZIP folder repository melalui **Code → Download ZIP** dan ekstrak semua file.
-2. Pastikan `index.html`, `style.css`, `script.js`, serta kedua file panduan berada di folder yang sama.
-3. Buka `index.html` di Chrome, Edge, Firefox, atau Safari.
-4. Data simulasi awal langsung tersedia; pilih CSV bila ingin menguji dataset sendiri.
+1. Unduh ZIP repository melalui **Code → Download ZIP**, lalu ekstrak semua isi folder.
+2. Pastikan folder `data/` berisi `healthcare_dataset.csv` dan berada sejajar dengan `index.html`, `style.css`, serta `script.js`.
+3. Buka Terminal/PowerShell, pindah ke folder proyek yang diekstrak, lalu jalankan server.
+
+   **macOS/Linux:**
+
+   ```bash
+   cd /lokasi/folder/AKA2
+   python3 -m http.server 8000
+   ```
+
+   **Windows:**
+
+   ```powershell
+   cd C:\lokasi\folder\AKA2
+   py -m http.server 8000
+   ```
+
+4. Buka `http://localhost:8000` di browser. Tunggu status **Dataset Healthcare lokal aktif**.
+5. Untuk GitHub Pages, sertakan folder `data/` dan buka situs melalui alamat Pages. File dibaca otomatis.
 
 ## Jika dibuka sebagai file bermasalah
 
-Jalankan static web server dari folder proyek memakai aplikasi server lokal yang sudah tersedia di perangkat, lalu buka alamat lokal yang ditampilkan server. File dapat juga dipublikasikan sebagai situs statis melalui GitHub Pages. Proyek tidak memerlukan build, framework, atau dependency JavaScript.
+Browser membatasi `fetch()` ke file lokal melalui alamat `file://`. Jalankan server HTTP lokal seperti langkah di atas agar browser dapat membaca CSV secara aman. Proyek tidak memerlukan build, framework, atau dependency JavaScript. Jika CSV tidak ditemukan, status memberi pesan dan aplikasi memakai data simulasi.
 
 # 8. Cara menggunakan antarmuka
 
 1. **Algoritma solusi:** pilih iteratif bottom-up atau rekursif memoization. Mengganti pilihan langsung menghitung ulang alokasi.
-2. **Ukuran input n:** banyaknya pasien pertama yang digunakan. Nilai dibatasi 1 sampai 1.000, atau jumlah baris valid jika dataset lebih kecil.
+2. **Ukuran input n:** banyaknya pasien pertama yang digunakan. Nilai dibatasi 1 sampai 1.000, atau jumlah pasien valid yang berhasil dimuat jika jumlahnya lebih kecil.
 3. **Kapasitas W:** batas bed-day, integer 5 sampai 200.
 4. **Pola data perbandingan:** pilih data aktif, kasus ringan, atau kasus padat.
-5. **Data pasien CSV:** pilih file `.csv`, kemudian klik **Muat dataset CSV**. Memilih file saja belum memuatnya. Badge hijau menampilkan nama file dan pasien yang berhasil masuk.
+5. **Status dataset:** badge hijau menunjukkan CSV lokal berhasil dimuat dan jumlah pasien yang tersedia. Tidak ada berkas yang perlu dipilih.
 6. **Cari alokasi pasien:** hitung solusi untuk metode aktif. Kartu menunjukkan nilai prioritas, kapasitas terpakai, jumlah pasien, waktu, serta operasi/state.
 7. **Bandingkan waktu:** ukur kedua solver pada beberapa n dan tampilkan grafik serta tabel.
-8. **Grafik:** sumbu X = jumlah pasien; sumbu Y = waktu milidetik. Biru = iteratif; jingga = recursive. Cocokkan titik pada n yang sama dengan baris tabel.
+8. **Grafik:** sumbu X = jumlah pasien; sumbu Y = waktu milidetik. Biru = iteratif; jingga = rekursif. Cocokkan titik pada n yang sama dengan baris tabel.
 9. **Rincian pasien:** buka panel untuk melihat ID, nama/kondisi, bed-day, prioritas, dan status. Maksimum 500 baris ditampilkan untuk menjaga tabel tetap ringan.
 
 # 9. Format dan pembacaan CSV
@@ -272,9 +288,9 @@ Asthma,3,80
 Diabetes,8,50
 ```
 
-Untuk Healthcare Dataset, dibaca `Date of Admission`/`Admission Date`, `Discharge Date`, `Admission Type`, dan nama/kondisi dari `Medical Condition`, `Primary Diagnosis`, atau `Name`. Lama rawat dihitung sebagai tanggal keluar dikurangi tanggal masuk; durasi yang sama harinya dijadikan minimal 1 bed-day. Skor tipe admisi: Emergency 100, Urgent 80, Newborn 70, Elective 50, lain 60. Jika kolom skor eksplisit tersedia, nilai tersebut dipakai.
+File tetap proyek `data/healthcare_dataset.csv` berisi 55.500 baris. Parser membaca header dan paling banyak 1.000 baris data pertama agar pemuatan lebih ringkas dan input rekursif tetap praktis. Dataset contoh ini memiliki semua kolom di bawah. Lama rawat dihitung sebagai tanggal keluar dikurangi tanggal masuk; durasi yang sama harinya dijadikan minimal 1 bed-day. Skor tipe admisi: Emergency 100, Urgent 80, Newborn 70, Elective 50, lain 60. Bila kolom `weight` dan `priority` tersedia pada dataset lain, parser dapat memakai nilai tersebut.
 
-Tanggal ISO (`YYYY-MM-DD`) dan format bulan/hari/tahun (`MM/DD/YYYY`, `MM-DD-YYYY`) dikenali. Baris dengan bobot atau nilai bukan bilangan bulat positif dilewati. Paling banyak 1.000 pasien valid dipakai. Berkas CSV dibaca oleh browser dan hanya berada dalam memori halaman.
+Tanggal ISO (`YYYY-MM-DD`) dan format bulan/hari/tahun (`MM/DD/YYYY`, `MM-DD-YYYY`) dikenali. Baris dengan bobot atau nilai bukan bilangan bulat positif dilewati. Paling banyak 1.000 baris awal diproses, dan pasien valid di antaranya dipakai. Berkas CSV dibaca oleh browser dari folder proyek dan hanya disimpan dalam memori halaman.
 
 # 10. Membaca setiap bagian interface
 
@@ -285,8 +301,8 @@ Header mengenalkan studi kasus. Panel kiri adalah area input dan tindakan:
 - **Algoritma solusi** menentukan solver yang dipakai untuk ringkasan.
 - **Ukuran input n** membatasi pasien yang ikut dihitung. Jika CSV memiliki 1.000 pasien tetapi n=36, solusi memakai 36 pasien valid pertama.
 - **Kapasitas W** adalah batas total bed-day.
-- **Pola data perbandingan** mengubah data benchmark saja. Pencarian alokasi tetap memakai pasien aktif.
-- **CSV opsional** menerima file lalu menunggu klik Muat. Badge status memberi kepastian apakah dataset sudah aktif.
+- **Pola data perbandingan** mengubah data benchmark saja. Pilihan dataset memakai pasien Healthcare lokal. Pencarian alokasi memakai pasien yang sama.
+- **Status dataset** menunjukkan apakah CSV lokal berhasil dibaca. Jika aplikasi dibuka melalui `file://` atau folder `data` tidak ada, status memberi petunjuk server lokal dan memakai data simulasi.
 - **Cari alokasi pasien** menghitung solusi.
 - **Bandingkan waktu** membuat ulang tabel/grafik.
 - **Status** memberi pesan selesai atau kesalahan.
@@ -313,6 +329,8 @@ Panel rincian menampilkan sampai 500 pasien meskipun perhitungan memakai sampai 
 
 ```text
 AKA2/
+├── data/
+│   └── healthcare_dataset.csv  # Dataset lokal yang dimuat otomatis
 ├── index.html                  # Struktur semantik dan elemen yang dibaca JavaScript
 ├── style.css                   # Font, warna, tata letak, tombol, tabel, media query
 ├── script.js                   # Parser, algoritma, benchmark, canvas, interaksi
@@ -325,7 +343,7 @@ AKA2/
 - **CSS** mengatur bentuk: custom properties `--warna`, selector `.class`/`#id`, Flexbox, CSS Grid, pseudo-element, focus state, dan `@media` untuk layar sempit.
 - **JavaScript** membuat logika interaksi: fungsi, array, object, `map/filter`, event listener, `async/await`, typed array, recursion, memoization, timer, dan Canvas API.
 
-Tidak ada library pihak ketiga. Browser menyediakan DOM, File API, `performance.now()`, typed array, dan canvas.
+Tidak ada library pihak ketiga. Browser menyediakan DOM, Fetch API, `performance.now()`, typed array, dan canvas. Python bawaan perangkat hanya dipakai untuk menjalankan server web lokal.
 
 # 12. Penjelasan source code per file dan per fungsi
 
@@ -341,11 +359,11 @@ Tidak ada library pihak ketiga. Browser menyediakan DOM, File API, `performance.
 
 ### Form input
 
-Elemen `select#method`, `input#size`, `input#capacity`, `select#scenario`, dan `input#csv` adalah titik input. `label for` mengaitkan nama input dengan id. Tombol bertipe `button` menjalankan handler JS tanpa mengirim form atau memuat ulang halaman.
+Elemen `select#method`, `input#size`, `input#capacity`, dan `select#scenario` adalah kontrol aplikasi. `label for` mengaitkan nama input dengan id. Tombol bertipe `button` menjalankan handler JavaScript tanpa mengirim form atau memuat ulang halaman. Status dataset menyampaikan hasil pemuatan berkas lokal.
 
 ### Badge dan status
 
-`#datasetStatus` menandai simulasi atau CSV aktif. `#status` memiliki `role="status"` dan `aria-live="polite"` agar pesan pembaruan dapat diumumkan pembaca layar.
+`#datasetStatus` menandai bahwa dataset lokal sedang dimuat, sudah aktif, atau gagal dibaca. `#status` memiliki `role="status"` dan `aria-live="polite"` agar pesan pembaruan dapat diumumkan pembaca layar.
 
 ### Kartu metrik
 
@@ -371,7 +389,7 @@ CSS Grid menyusun kontrol dan hasil dalam dua kolom. `minmax(0,1fr)` mengizinkan
 
 ### Kontrol dan tombol
 
-`.form-field` mengatur jarak form. Input diberi border, radius, font, dan fokus yang tampak. `.dataset-status.active` membuat badge hijau ketika CSV berhasil. Kelas `.action-load`, `.action-solve`, dan `.action-compare` membedakan prioritas tombol.
+`.form-field` mengatur jarak form. Input diberi border, radius, font, dan fokus yang tampak. `.dataset-status.active` memberi badge hijau saat CSV lokal berhasil; `.dataset-status.error` menandai kegagalan pemuatan. Tombol alokasi dan perbandingan memiliki warna berbeda.
 
 ### Metrik dan comparison
 
@@ -387,13 +405,13 @@ Pada `max-width:900px`, kontrol berada di atas hasil dan comparison menjadi satu
 
 ## 12.3 `script.js`: variabel awal dan `demoData(n)`
 
-IIFE `(() => {...})()` membungkus program agar variabel helper tidak menjadi global. `'use strict'` mengaktifkan mode JS yang lebih ketat. `$` adalah helper singkat untuk `document.getElementById`. `colors` mengumpulkan warna plot. `imported` menyimpan dataset saat ini; `lastPoints` menyimpan titik benchmark untuk gambar ulang saat ukuran layar berubah.
+IIFE `(() => {...})()` membungkus program agar variabel helper tidak menjadi global. `'use strict'` mengaktifkan mode JS yang lebih ketat. `$` adalah helper singkat untuk `document.getElementById`. `colors` mengumpulkan warna plot. `imported` menyimpan maksimal 1.000 pasien dari CSV lokal; `lastPoints` menyimpan titik benchmark untuk gambar ulang saat ukuran layar berubah.
 
 `demoData(n)` membuat pasien demo deterministik. Seed 103 dan rumus perkalian menghasilkan urutan pseudo-acak yang sama setiap kali fungsi dipanggil dengan n yang sama. `Array.from` membuat n object pasien; bobot 1..12, nilai 15..100. Seed tetap membuat dua solver mengukur data yang sebanding.
 
 ## 12.4 `parseCSV(text)`
 
-Parser membaca teks CSV karakter demi karakter agar koma di dalam tanda kutip tidak dianggap pemisah kolom. Variabel `quoted` melacak apakah posisi sedang di dalam tanda kutip. `row` menampung satu record; `field` menampung satu sel.
+Parser membaca teks CSV karakter demi karakter agar koma di dalam tanda kutip tidak dianggap pemisah kolom. Variabel `quoted` melacak apakah posisi sedang di dalam tanda kutip. `row` menampung satu record; `field` menampung satu sel. Pemindaian berhenti setelah header dan 1.000 baris data pertama terkumpul.
 
 Langkah fungsi:
 
@@ -410,7 +428,7 @@ Pencegahan HTML injection terjadi saat nama pasien dimasukkan ke tabel oleh `ren
 
 ## 12.5 `comparisonData(n,W,scenario)`
 
-Fungsi menyediakan dataset khusus untuk eksperimen. `light` mengatur bobot `W+1` sehingga pasien tidak muat. `dense` mengatur bobot 1 sehingga kombinasi kapasitas mudah tercapai. `dataset` memakai n pasien CSV jika dimuat; bila tidak, memakai data demo.
+Fungsi menyediakan dataset khusus untuk eksperimen. `light` mengatur bobot `W+1` sehingga pasien tidak muat. `dense` mengatur bobot 1 sehingga kombinasi kapasitas mudah tercapai. `dataset` memakai n pasien pertama dari CSV lokal jika berhasil dimuat; bila tidak, memakai data demo.
 
 ## 12.6 `iterative(items,W)`
 
@@ -432,7 +450,7 @@ Setelah `best(0,W)` menghasilkan nilai, loop rekonstruksi membandingkan hasil st
 
 ## 12.8 `inputs()` dan `measure(fn,items,W)`
 
-`inputs()` membaca `#size` dan `#capacity`, membatasi n sesuai dataset aktif dan rentang kapasitas 5..200, lalu memperbarui nilai input di UI. Nilai n adalah prefix pasien pertama.
+`inputs()` membaca `#size` dan `#capacity`, membatasi n sesuai dataset lokal yang berhasil dimuat dan rentang kapasitas 5..200, lalu memperbarui nilai input di UI. Nilai n adalah prefix pasien pertama.
 
 `measure()` menjalankan satu pemanasan, lalu mengukur lima eksekusi dengan `performance.now()`. Durasi rata-rata dalam ms digabung dengan hasil solver terakhir. Pemanasan mengurangi dampak pemanggilan pertama terhadap angka pengukuran.
 
@@ -461,9 +479,9 @@ Baca dimensi canvas dari layout, ubah resolusi internal canvas sesuai `devicePix
 - Klik **Bandingkan waktu** memanggil `compare()`.
 - Perubahan algoritma langsung menghitung ulang solusi.
 - Perubahan pola mengganti teks bantuan.
-- Klik **Muat dataset CSV** mengambil file `.text()`, parse, membatasi 1.000 pasien valid, memperbarui badge, lalu menghitung solusi dan benchmark. Bila CSV salah, dataset aktif sebelumnya dipertahankan.
+- Saat halaman siap, `loadDataset()` menjalankan `fetch('data/healthcare_dataset.csv')`, membaca CSV lokal, mem-parse sampai 1.000 baris pertama, memperbarui badge, lalu menghitung solusi dan benchmark. Jika file tidak tersedia atau website dibuka melalui `file://`, status menyarankan server lokal dan aplikasi memakai data simulasi.
 - Event `resize` menunggu 180 ms setelah perubahan ukuran sebelum menggambar ulang grafik agar tidak bekerja berulang pada setiap pixel resize.
-- Pemanggilan akhir `solve(); compare();` mengisi tampilan pertama ketika halaman selesai dimuat.
+- `loadDataset()` mengisi dataset lalu memanggil `solve()` dan `compare()`; ketika gagal, kedua fungsi tetap berjalan memakai data simulasi.
 
 ## 12.14 Peta hubungan fungsi
 
@@ -471,22 +489,19 @@ Bagian ini menghubungkan fungsi berdasarkan alur pemanggilannya. Fungsi yang tam
 
 ```text
 Halaman selesai dibuka
-  ├─ solve()
-  │    ├─ inputs()                 membaca n, W, dan data pasien
-  │    ├─ measure(iterative/recursive, items, W)
-  │    │    ├─ menjalankan pemanasan
-  │    │    └─ menjalankan solver 5 kali untuk waktu rata-rata
-  │    ├─ renderPatients()         menampilkan pasien terpilih
-  │    └─ memperbarui kartu metrik dan status
-  └─ compare()
-       ├─ inputs()
-       ├─ comparisonData()         memilih CSV, data demo, atau skenario
-       ├─ measure(iterative) dan measure(recursive)
-       ├─ menulis tabel pengukuran
-       └─ draw()                   menggambar grafik
+  └─ loadDataset()
+       ├─ fetch('data/healthcare_dataset.csv') lalu parseCSV()
+       ├─ sukses: simpan hingga 1.000 pasien ke imported
+       └─ gagal: imported = null, gunakan demoData()
+             ↓
+       solve() dan compare()
+       ├─ inputs()                 membaca n, W, dan data
+       ├─ measure()                memanggil solver
+       ├─ renderPatients()         menampilkan pilihan pasien
+       └─ compare() → tabel + draw() untuk grafik
 
-Klik tombol / ubah pilihan
-  └─ event listener di bagian akhir script.js memanggil solve() atau compare()
+Klik tombol / ubah metode
+  └─ event listener memanggil solve() atau compare() lagi
 ```
 
 Jadi, `iterative()` dan `recursive()` adalah mesin pemecah masalahnya. Keduanya menerima bentuk data yang sama, yaitu `items` dan `W`, kemudian mengembalikan bentuk hasil yang sama: `value`, `chosen`, dan `operations`. Kesamaan bentuk hasil membuat `solve()` dapat memakai salah satu solver tanpa mengubah cara memperbarui tampilan.
@@ -506,8 +521,8 @@ Penanda `[OD-I]` dan `[OD-R]` di contoh berkomentar berikut adalah penanda belaj
 
 | Fungsi | Tugas dan terhubung ke | Waktu/ruang utama | Dihitung counter algoritma? |
 | --- | --- | --- | --- |
-| `demoData(n)` | Membuat data simulasi; dipakai `inputs()` dan `comparisonData()` | O(n) waktu, O(n) data | Tidak |
-| `parseCSV(text)` | Membaca CSV, memetakan kolom, validasi pasien; dipanggil event **Muat dataset CSV** | O(L) waktu dan ruang | Tidak |
+| `demoData(n)` | Membuat data cadangan; dipakai bila CSV lokal gagal dibaca | O(n) waktu, O(n) data | Tidak |
+| `parseCSV(text)` | Membaca header dan sampai 1.000 baris awal dataset; dipanggil `loadDataset()` | O(L₁₀₀₀) waktu; O(1.000) record | Tidak |
 | `comparisonData(n,W,scenario)` | Menyediakan data untuk satu titik pengukuran | O(n) waktu dan ruang | Tidak |
 | `iterative(items,W)` | Mengisi DP dan backtracking; dipanggil `solve()`/`measure()`/`compare()` | O(nW) waktu, O(nW) ruang | Ya: satu tambah counter per sel DP |
 | `recursive(items,W)` | Menghitung state take/skip dengan memo, lalu merekonstruksi pilihan | O(nW) waktu terburuk, O(nW) memo + O(n) stack | Ya: satu tambah counter per cache miss non-dasar |
@@ -724,7 +739,7 @@ Betul bahwa dua solver adalah inti algoritma. Namun saat ditanya saat coding on 
 - `(() => { ... })()` adalah IIFE: fungsi panah dibuat lalu langsung dijalankan. Ini mencegah variabel seperti `memo`, `$`, dan `imported` menjadi global di `window`.
 - `'use strict'` meminta JavaScript memakai aturan lebih ketat sehingga sejumlah kesalahan coding lebih mudah ditemukan.
 - `$` adalah fungsi helper. Pemanggilan `$('size')` setara dengan `document.getElementById('size')`. Fungsi seperti `inputs()` dan `solve()` menggunakannya untuk membaca atau mengubah elemen HTML.
-- `colors` menyimpan warna yang dipakai `draw()`. `imported` menyimpan pasien CSV aktif atau `null` bila belum ada. `lastPoints` menyimpan titik hasil perbandingan untuk digambar ulang saat ukuran jendela berubah.
+- `colors` menyimpan warna yang dipakai `draw()`. `imported` menyimpan pasien dari CSV proyek atau `null` bila pemuatan gagal. `lastPoints` menyimpan titik hasil perbandingan untuk digambar ulang saat ukuran jendela berubah.
 - Setup ini O(1) waktu dan ruang. Ia tidak menambah `operations`.
 
 ### 12.19.2 `demoData(n)` — membuat dataset simulasi
@@ -742,7 +757,7 @@ function demoData(n) {
 }
 ```
 
-Seed tetap membuat data yang sama untuk ukuran input yang sama, sehingga pengukuran dapat diulang. `random()` adalah generator pseudoacak sederhana, bukan sumber acak kriptografis. `Array.from` membuat n objek pasien. `padStart(3,'0')` menghasilkan ID seperti P001. `weight` berada pada 1–12 bed-day dan `value` pada 15–100 poin. Fungsi ini dipanggil oleh `inputs()` bila CSV tidak aktif dan oleh `comparisonData()` untuk pola dataset demo.
+Seed tetap membuat data yang sama untuk ukuran input yang sama, sehingga pengukuran dapat diulang. `random()` adalah generator pseudoacak sederhana, bukan sumber acak kriptografis. `Array.from` membuat n objek pasien. `padStart(3,'0')` menghasilkan ID seperti P001. `weight` berada pada 1–12 bed-day dan `value` pada 15–100 poin. Fungsi ini dipakai `inputs()` bila dataset lokal tidak berhasil dimuat, serta `comparisonData()` saat perlu data simulasi.
 
 **Kompleksitas:** O(n) waktu untuk membuat n pasien dan O(n) ruang untuk menyimpan array. **Counter operasi DP:** tidak bertambah; fungsi ini menyiapkan input, bukan menjalankan recurrence.
 
@@ -752,7 +767,7 @@ Seed tetap membuat data yang sama untuk ukuran input yang sama, sehingga penguku
 function parseCSV(text) {
   const rows = [];
   let row = [], field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
+  for (let i = 0; i < text.length && rows.length <= 1000; i++) {
     const ch = text[i];
     if (quoted && ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
     else if (ch === '"') quoted = !quoted;
@@ -818,9 +833,9 @@ function parseCSV(text) {
 }
 ```
 
-**Cara membacanya:** loop pertama membaca karakter satu per satu. `quoted` menentukan apakah koma/newline sedang berada di dalam teks bertanda kutip. `row` adalah satu baris record dan `field` adalah satu nilai kolom. Sesudah record terkumpul, header dinormalisasi agar variasi nama seperti `Admission Type` dan `admission_type` dapat dipetakan. `col(...names)` mencari indeks header dari beberapa alias. `days()` mencoba format tanggal ISO atau bulan/hari/tahun, lalu mengubah tanggal menjadi jumlah hari UTC. `priority()` memetakan jenis admisi ke skor simulasi. `map()` mengubah tiap baris menjadi objek pasien; `filter()` membuang bobot/nilai yang tidak sah. `throw new Error(...)` menghentikan pemrosesan dengan pesan yang bisa ditampilkan oleh event handler.
+**Cara membacanya:** loop pertama membaca karakter satu per satu dan berhenti setelah header ditambah 1.000 baris data terkumpul. Berkas lampiran mempunyai 55.500 pasien, sehingga program memakai sampel baris awal yang konsisten untuk membatasi kedalaman rekursi. `fetch().text()` tetap mengambil isi CSV; batas loop mengurangi record yang diubah menjadi array dan objek. `quoted` menentukan apakah koma/newline sedang berada di dalam teks bertanda kutip. `row` adalah satu baris record dan `field` adalah satu nilai kolom. Sesudah record terkumpul, header dinormalisasi agar variasi nama seperti `Admission Type` dan `admission_type` dapat dipetakan. `col(...names)` mencari indeks header dari beberapa alias. `days()` mencoba format tanggal ISO atau bulan/hari/tahun, lalu mengubah tanggal menjadi jumlah hari UTC. `priority()` memetakan jenis admisi ke skor simulasi. `map()` mengubah tiap baris menjadi objek pasien; `filter()` membuang bobot/nilai yang tidak sah. `throw new Error(...)` menghentikan pemrosesan dengan pesan yang bisa ditampilkan oleh event handler.
 
-Ketika CSV berhasil dibaca, event tombol mengisi `imported` dari hasil `patients`, membatasi jumlah sampai 1.000, kemudian memanggil `solve()` dan `compare()`. `skipped` digunakan untuk menjelaskan baris tidak valid yang dilewati. **Kompleksitas:** O(L) waktu untuk L karakter CSV, ditambah kerja linear pada jumlah baris; O(L) ruang untuk menyimpan teks/record/pasien. **Counter operasi DP:** tidak bertambah.
+Saat `loadDataset()` berhasil, fungsi mengisi `imported` dengan pasien valid hasil `parseCSV()` lalu memanggil `solve()` dan `compare()`. Pemindai berhenti pada 1.000 record awal. Pengambilan berkas tetap membaca teks berukuran L, sedangkan parsing record awal membutuhkan O(L₁₀₀₀) waktu dan ruang data kerja O(1.000). **Counter operasi DP:** tidak bertambah.
 
 ### 12.19.4 `comparisonData(n,W,scenario)` — menyiapkan pola benchmark
 
@@ -832,7 +847,7 @@ function comparisonData(n, W, scenario) {
 }
 ```
 
-Dua `if` memilih input yang sengaja dibuat untuk menunjukkan pola state memo: bobot `W+1` untuk pola ringan (pasien tak muat) dan bobot 1 untuk pola padat. Selain dua pola itu, data memakai n pasien pertama dari CSV aktif atau dataset demo. `slice(0,n)` membuat salinan prefix array sehingga ukuran titik benchmark sesuai n.
+Dua `if` memilih input yang sengaja dibuat untuk menunjukkan pola state memo: bobot `W+1` untuk pola ringan (pasien tak muat) dan bobot 1 untuk pola padat. Selain dua pola itu, data memakai n pasien pertama dari CSV lokal atau dataset demo bila pemuatan gagal. `slice(0,n)` membuat salinan prefix array sehingga ukuran titik benchmark sesuai n.
 
 **Kompleksitas:** O(n) waktu dan ruang untuk menghasilkan/menyalin n pasien. Tidak menaikkan penghitung solver.
 
@@ -981,16 +996,18 @@ function scenarioText(value) {
     ? 'Kasus ringan memoization: lama rawat melebihi kapasitas sehingga sedikit state dihitung.'
     : value === 'dense'
       ? 'Kasus padat memoization: lama rawat satu bed-day sehingga banyak kapasitas dicapai.'
-      : 'Data memakai pasien yang dipilih (CSV atau simulasi).';
+      : 'Data memakai Healthcare Dataset lokal atau data simulasi jika berkas tidak tersedia.';
 }
 ```
 
 Ternary bertingkat memilih salah satu keterangan berdasarkan nilai dropdown. Ia dipakai untuk teks bantuan saat pola berubah dan untuk keterangan benchmark. Kompleksitas O(1), tanpa penghitung operasi DP.
 
-### 12.19.12 Event listener — menghubungkan aksi user ke fungsi
+### 12.19.12 Event listener dan `loadDataset()` — menghubungkan aksi user ke fungsi
+
+Event listener menghubungkan interaksi HTML dengan fungsi logika. `loadDataset()` dipanggil otomatis ketika script mencapai akhir, sehingga pengguna tidak perlu memilih file atau menekan tombol pemuatan.
 
 ```javascript
-// Mencegah submit form memuat ulang halaman.
+// Submit form tidak mengirim halaman ke alamat lain.
 $('settingsForm').addEventListener('submit', (event) => event.preventDefault());
 $('solve').addEventListener('click', solve);
 $('compare').addEventListener('click', compare);
@@ -998,41 +1015,45 @@ $('method').addEventListener('change', solve);
 $('scenario').addEventListener('change', () => {
   $('scenarioHelp').textContent = scenarioText($('scenario').value);
 });
-$('loadCsv').addEventListener('click', async () => {
-  const file = $('csv').files[0], previous = imported;
-  if (!file) {
-    $('status').textContent = 'Pilih file CSV terlebih dahulu, lalu klik Muat dataset CSV.';
-    return;
-  }
+
+async function loadDataset() {
   try {
-    const parsed = parseCSV(await file.text());
+    const response = await fetch('data/healthcare_dataset.csv');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const parsed = parseCSV(await response.text());
     imported = parsed.patients.slice(0, 1000);
     $('size').value = Math.min(36, imported.length);
-    const notes = [];
-    if (parsed.skipped) notes.push(`${parsed.skipped} baris tidak valid dilewati`);
-    if (parsed.patients.length > imported.length) notes.push(`dibatasi ${imported.length} dari ${parsed.patients.length.toLocaleString('id-ID')} pasien`);
+    $('datasetStatus').classList.remove('error');
     $('datasetStatus').classList.add('active');
-    $('datasetStatus').textContent = `${file.name} · ${imported.length.toLocaleString('id-ID')} pasien dimuat${notes.length ? ` · ${notes.join(' · ')}` : ''}`;
+    $('datasetStatus').textContent = `Healthcare Dataset lokal aktif · ${imported.length.toLocaleString('id-ID')} pasien valid (maksimal 1.000)`;
     solve(); compare();
-    $('status').textContent = `Dataset CSV berhasil dimuat. ${imported.length.toLocaleString('id-ID')} pasien siap digunakan.`;
+    $('status').textContent = `Dataset lokal siap. ${imported.length.toLocaleString('id-ID')} pasien tersedia untuk simulasi.`;
   } catch (error) {
-    imported = previous;
-    $('status').textContent = `CSV tidak dapat dimuat: ${error.message}${previous ? ' Dataset aktif sebelumnya tetap digunakan.' : ''}`;
-    if (!previous) {
-      $('datasetStatus').classList.remove('active');
-      $('datasetStatus').textContent = 'Data simulasi aktif.';
-    }
+    imported = null;
+    $('datasetStatus').classList.remove('active');
+    $('datasetStatus').classList.add('error');
+    $('datasetStatus').textContent = 'Dataset lokal tidak dapat dibaca; data simulasi digunakan.';
+    $('status').textContent = `Tidak dapat membaca data/healthcare_dataset.csv (${error.message}). Jalankan website melalui server lokal, misalnya python3 -m http.server 8000.`;
+    solve(); compare();
   }
-});
+}
 
 let resizeTimer;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (lastPoints.length) draw(lastPoints, Number($('capacity').value)); }, 180); });
-solve(); compare();
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (lastPoints.length) draw(lastPoints, Number($('capacity').value));
+  }, 180);
+});
+
+loadDataset(); // Ambil CSV otomatis dan siapkan tampilan awal setelah berhasil.
 ```
 
-`addEventListener(event, callback)` berarti “jalankan callback ketika event terjadi”. Tombol alokasi memanggil `solve`, tombol perbandingan memanggil `compare`, sedangkan perubahan metode menghitung ulang solusi. `async/await` menunggu pembacaan isi file tanpa menghentikan seluruh halaman. `try/catch` menampilkan error yang mudah dimengerti dan mengembalikan dataset lama jika file baru gagal.
+`fetch()` membaca alamat relatif yang berada pada origin website. `response.ok` memeriksa apakah server berhasil mengembalikan file. `response.text()` membaca isi berkas; `parseCSV()` mengubah baris menjadi pasien; hasil valid disimpan pada `imported`. Sesudah status aktif ditampilkan, `solve()` mengisi kartu/rincian dan `compare()` mengisi tabel/grafik.
 
-Untuk resize, `clearTimeout` dan `setTimeout` membuat jeda 180 ms (debounce), agar grafik tidak digambar ulang berkali-kali selama user sedang mengubah ukuran jendela. Pemanggilan akhir `solve(); compare();` menyiapkan hasil saat website pertama kali dibuka. Kompleksitas event handler mengikuti kerja fungsi yang dipanggil; event handler tidak mempunyai counter DP sendiri.
+Jika akses gagal, `catch` menampilkan petunjuk menjalankan server lokal. Fungsi mengatur `imported = null`, sehingga `inputs()` dan `comparisonData()` menggunakan `demoData()` sebagai cadangan. Ini biasanya terjadi jika `index.html` dibuka langsung sebagai `file://`, karena browser membatasi permintaan `fetch()` dari file lokal. Jalankan `python3 -m http.server 8000` dari folder proyek lalu kunjungi `http://localhost:8000`.
+
+Event resize memakai `clearTimeout()` dan `setTimeout()` untuk menunggu 180 ms sebelum menggambar ulang. Ini disebut debounce. Listener tidak menghitung operasi DP sendiri; kompleksitasnya mengikuti fungsi yang dipanggil.
 
 ### Ringkasan hubungan semua fungsi
 
@@ -1065,7 +1086,7 @@ Dengan demikian seluruh fungsi di source mempunyai peran: `parseCSV` dan `demoDa
 | Rekursi `best(i+1,c)` | Memecah persoalan ke pasien berikutnya |
 | Memo `memo[i][c]` | Menyimpan hasil state agar tidak dihitung dua kali |
 | Template literal `` `${value}` `` | Membentuk teks dinamis |
-| `async/await` | Menunggu browser membaca isi file CSV |
+| `fetch()` + `async/await` | Membaca CSV lokal secara otomatis dari server web |
 | `addEventListener` | Menghubungkan tombol/select/resize ke fungsi |
 | `textContent`, `innerHTML` | Mengubah teks dan baris tabel; data pengguna di-escape sebelum HTML |
 | `Int32Array` | Menyimpan nilai DP integer dengan tipe tetap |
@@ -1158,13 +1179,12 @@ Lampiran berikut menyertakan setiap berkas source yang dijalankan aplikasi tanpa
         <div class="form-field"><label for="method">Algoritma solusi</label><select id="method"><option value="iterative">Iteratif · bottom-up</option><option value="recursive">Rekursif · memoization</option></select></div>
         <div class="form-field"><label for="size">Ukuran input · pasien (n)</label><input id="size" type="number" min="1" max="1000" value="36" required><small>Hingga 1.000 pasien agar metode rekursif bermemoisasi tetap stabil.</small></div>
         <div class="form-field"><label for="capacity">Kapasitas · bed-day (W)</label><input id="capacity" type="number" min="5" max="200" value="90" required></div>
-        <div class="form-field"><label for="scenario">Pola data perbandingan</label><select id="scenario"><option value="dataset">Dataset pasien</option><option value="light">Kasus ringan rekursif</option><option value="dense">Kasus padat rekursif</option></select><p class="help" id="scenarioHelp">Data perbandingan memakai dataset yang dipilih atau data simulasi.</p></div>
-        <div class="form-field upload-field"><label for="csv">Data pasien · CSV</label><input id="csv" type="file" accept=".csv,text/csv" aria-describedby="csvHint"><p class="help" id="csvHint">Pilih file, lalu klik <strong>Muat dataset CSV</strong>. Data diproses di browser pada perangkat ini.</p><div class="dataset-status" id="datasetStatus" role="status" aria-live="polite">Data simulasi aktif.</div></div>
-        <button class="action-load" id="loadCsv" type="button">Muat dataset CSV</button>
+        <div class="form-field"><label for="scenario">Pola data perbandingan</label><select id="scenario"><option value="dataset">Dataset Healthcare lokal</option><option value="light">Kasus ringan rekursif</option><option value="dense">Kasus padat rekursif</option></select><p class="help" id="scenarioHelp">Perbandingan memakai dataset yang tersimpan di folder proyek.</p></div>
+        <div class="dataset-status" id="datasetStatus" role="status" aria-live="polite">Memuat dataset lokal...</div>
         <button class="action-solve" id="solve" type="button">Cari alokasi pasien</button>
         <button class="action-compare" id="compare" type="button">Bandingkan waktu</button>
       </form>
-      <p id="status" role="status" aria-live="polite">Data pasien simulasi siap digunakan.</p>
+      <p id="status" role="status" aria-live="polite">Sedang membaca dataset dari folder proyek.</p>
     </aside>
     <section class="results" aria-label="Hasil analisis">
       <div class="metrics">
@@ -1274,17 +1294,15 @@ h2 { margin: 0 0 5px; font-size: 19px; line-height: 1.35; letter-spacing: -.025e
   color: var(--ink);
   font: inherit;
 }
-.controls input[type="file"] { min-height: 44px; padding: 8px; font-size: 12px; }
 .controls input:focus-visible, .controls select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid rgb(49 95 232 / 24%); outline-offset: 2px; }
 .help { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
-.dataset-status { display: flex; align-items: flex-start; gap: 6px; min-width: 0; padding: 7px 9px; border: 1px solid #dfe5ec; border-radius: 7px; background: #f7f8fa; color: var(--muted); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.dataset-status { min-width: 0; padding: 8px 10px; border: 1px solid #dfe5ec; border-radius: 8px; background: #f7f8fa; color: var(--muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .dataset-status.active { border-color: #b8dfce; background: #edf8f2; color: #17633d; font-weight: 650; }
-.dataset-status.active::before { content: "✓"; flex: 0 0 auto; font-weight: 800; }
+.dataset-status.active::before { content: "✓  "; font-weight: 800; }
+.dataset-status.error { border-color: #f0c7ba; background: #fff3ef; color: #923a24; }
 .controls button { min-height: 44px; margin-top: 3px; padding: 10px 13px; border: 1px solid transparent; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 5px rgb(23 32 51 / 9%); transition: background .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
 .controls button:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgb(23 32 51 / 13%); }
 .controls button:active { transform: translateY(0); }
-.action-load { background: #08727d; color: #fff; }
-.action-load:hover { background: #065e68; }
 .action-solve { background: var(--blue); color: #fff; }
 .action-solve:hover { background: #244ac1; }
 .action-compare { border-color: #cdd7e5 !important; background: #fff; color: #33445f; }
@@ -1340,7 +1358,7 @@ footer a { color: #244ac1; }
   .controls { position: static; padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--line); }
   .controls form { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
   .controls h2, .controls > #status { grid-column: 1 / -1; }
-  .upload-field, .controls button { grid-column: 1 / -1; }
+  .dataset-status, .controls button { grid-column: 1 / -1; }
   .comparison { grid-template-columns: 1fr; }
 }
 
@@ -1350,14 +1368,14 @@ footer a { color: #244ac1; }
   .hero p { font-size: 14px; }
   .layout { padding: 22px 16px 32px; }
   .controls form { grid-template-columns: 1fr; }
-  .upload-field, .controls button, .controls h2, .controls > #status { grid-column: auto; }
+  .dataset-status, .controls button, .controls h2, .controls > #status { grid-column: auto; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 0; }
   .metrics > div:nth-child(3) { padding-left: 0; border-left: 0; }
   .metrics strong { font-size: 23px; }
   .chart { min-height: 185px; }
 }
 
-/* Canvas benchmark dan status aktif untuk versi interaktif AKA2. */
+/* Canvas benchmark dan status dataset lokal. */
 .chart-wrap { width: 100%; min-width: 0; }
 #chart { display: block; width: 100%; height: 250px; }
 .table-note { margin: 12px 0 4px; }
@@ -1389,7 +1407,8 @@ footer a { color: #244ac1; }
   function parseCSV(text) {
     const rows = [];
     let row = [], field = '', quoted = false;
-    for (let i = 0; i < text.length; i++) {
+    // Berkas proyek menyediakan 1.000 baris pertama sebagai data kerja.
+    for (let i = 0; i < text.length && rows.length <= 1000; i++) {
       const ch = text[i];
       if (quoted && ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
       else if (ch === '"') quoted = !quoted;
@@ -1595,7 +1614,7 @@ footer a { color: #244ac1; }
       ? 'Kasus ringan memoization: lama rawat melebihi kapasitas sehingga sedikit state dihitung.'
       : value === 'dense'
         ? 'Kasus padat memoization: lama rawat satu bed-day sehingga banyak state kapasitas dicapai.'
-        : 'Data memakai pasien yang dipilih (CSV atau simulasi).';
+        : 'Data memakai dataset Healthcare lokal atau data simulasi jika berkas tidak tersedia.';
   }
 
   $('settingsForm').addEventListener('submit', (event) => event.preventDefault());
@@ -1605,35 +1624,30 @@ footer a { color: #244ac1; }
   $('scenario').addEventListener('change', () => {
     $('scenarioHelp').textContent = scenarioText($('scenario').value);
   });
-  $('loadCsv').addEventListener('click', async () => {
-    const file = $('csv').files[0], previous = imported;
-    if (!file) {
-      $('status').textContent = 'Pilih file CSV terlebih dahulu, lalu klik Muat dataset CSV.';
-      return;
-    }
+  async function loadDataset() {
     try {
-      const parsed = parseCSV(await file.text());
+      const response = await fetch('data/healthcare_dataset.csv');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const parsed = parseCSV(await response.text());
       imported = parsed.patients.slice(0, 1000);
       $('size').value = Math.min(36, imported.length);
-      const notes = [];
-      if (parsed.skipped) notes.push(`${parsed.skipped} baris tidak valid dilewati`);
-      if (parsed.patients.length > imported.length) notes.push(`dibatasi ${imported.length} dari ${parsed.patients.length.toLocaleString('id-ID')} pasien`);
+      $('datasetStatus').classList.remove('error');
       $('datasetStatus').classList.add('active');
-      $('datasetStatus').textContent = `${file.name} · ${imported.length.toLocaleString('id-ID')} pasien dimuat${notes.length ? ` · ${notes.join(' · ')}` : ''}`;
+      $('datasetStatus').textContent = `Healthcare Dataset lokal aktif · ${imported.length.toLocaleString('id-ID')} pasien valid (maksimal 1.000)`;
       solve(); compare();
-      $('status').textContent = `Dataset CSV berhasil dimuat. ${imported.length.toLocaleString('id-ID')} pasien siap digunakan.`;
+      $('status').textContent = `Dataset lokal siap. ${imported.length.toLocaleString('id-ID')} pasien tersedia untuk simulasi.`;
     } catch (error) {
-      imported = previous;
-      $('status').textContent = `CSV tidak dapat dimuat: ${error.message}${previous ? ' Dataset aktif sebelumnya tetap digunakan.' : ''}`;
-      if (!previous) {
-        $('datasetStatus').classList.remove('active');
-        $('datasetStatus').textContent = 'Data simulasi aktif.';
-      }
+      imported = null;
+      $('datasetStatus').classList.remove('active');
+      $('datasetStatus').classList.add('error');
+      $('datasetStatus').textContent = 'Dataset lokal tidak dapat dibaca; data simulasi digunakan.';
+      $('status').textContent = `Tidak dapat membaca data/healthcare_dataset.csv (${error.message}). Jalankan website melalui server lokal, misalnya python3 -m http.server 8000.`;
+      solve(); compare();
     }
-  });
+  }
 
   let resizeTimer;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (lastPoints.length) draw(lastPoints, Number($('capacity').value)); }, 180); });
-  solve(); compare();
+  loadDataset();
 })();
 ```

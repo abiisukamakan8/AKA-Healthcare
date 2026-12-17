@@ -20,7 +20,8 @@
   function parseCSV(text) {
     const rows = [];
     let row = [], field = '', quoted = false;
-    for (let i = 0; i < text.length; i++) {
+    // Berkas proyek menyediakan 1.000 baris pertama sebagai data kerja.
+    for (let i = 0; i < text.length && rows.length <= 1000; i++) {
       const ch = text[i];
       if (quoted && ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
       else if (ch === '"') quoted = !quoted;
@@ -226,7 +227,7 @@
       ? 'Kasus ringan memoization: lama rawat melebihi kapasitas sehingga sedikit state dihitung.'
       : value === 'dense'
         ? 'Kasus padat memoization: lama rawat satu bed-day sehingga banyak state kapasitas dicapai.'
-        : 'Data memakai pasien yang dipilih (CSV atau simulasi).';
+        : 'Data memakai dataset Healthcare lokal atau data simulasi jika berkas tidak tersedia.';
   }
 
   $('settingsForm').addEventListener('submit', (event) => event.preventDefault());
@@ -236,34 +237,29 @@
   $('scenario').addEventListener('change', () => {
     $('scenarioHelp').textContent = scenarioText($('scenario').value);
   });
-  $('loadCsv').addEventListener('click', async () => {
-    const file = $('csv').files[0], previous = imported;
-    if (!file) {
-      $('status').textContent = 'Pilih file CSV terlebih dahulu, lalu klik Muat dataset CSV.';
-      return;
-    }
+  async function loadDataset() {
     try {
-      const parsed = parseCSV(await file.text());
+      const response = await fetch('data/healthcare_dataset.csv');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const parsed = parseCSV(await response.text());
       imported = parsed.patients.slice(0, 1000);
       $('size').value = Math.min(36, imported.length);
-      const notes = [];
-      if (parsed.skipped) notes.push(`${parsed.skipped} baris tidak valid dilewati`);
-      if (parsed.patients.length > imported.length) notes.push(`dibatasi ${imported.length} dari ${parsed.patients.length.toLocaleString('id-ID')} pasien`);
+      $('datasetStatus').classList.remove('error');
       $('datasetStatus').classList.add('active');
-      $('datasetStatus').textContent = `${file.name} · ${imported.length.toLocaleString('id-ID')} pasien dimuat${notes.length ? ` · ${notes.join(' · ')}` : ''}`;
+      $('datasetStatus').textContent = `Healthcare Dataset lokal aktif · ${imported.length.toLocaleString('id-ID')} pasien valid (maksimal 1.000)`;
       solve(); compare();
-      $('status').textContent = `Dataset CSV berhasil dimuat. ${imported.length.toLocaleString('id-ID')} pasien siap digunakan.`;
+      $('status').textContent = `Dataset lokal siap. ${imported.length.toLocaleString('id-ID')} pasien tersedia untuk simulasi.`;
     } catch (error) {
-      imported = previous;
-      $('status').textContent = `CSV tidak dapat dimuat: ${error.message}${previous ? ' Dataset aktif sebelumnya tetap digunakan.' : ''}`;
-      if (!previous) {
-        $('datasetStatus').classList.remove('active');
-        $('datasetStatus').textContent = 'Data simulasi aktif.';
-      }
+      imported = null;
+      $('datasetStatus').classList.remove('active');
+      $('datasetStatus').classList.add('error');
+      $('datasetStatus').textContent = 'Dataset lokal tidak dapat dibaca; data simulasi digunakan.';
+      $('status').textContent = `Tidak dapat membaca data/healthcare_dataset.csv (${error.message}). Jalankan website melalui server lokal, misalnya python3 -m http.server 8000.`;
+      solve(); compare();
     }
-  });
+  }
 
   let resizeTimer;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (lastPoints.length) draw(lastPoints, Number($('capacity').value)); }, 180); });
-  solve(); compare();
+  loadDataset();
 })();

@@ -1,21 +1,21 @@
 # 🏥 AKA2 — Alokasi Pasien dengan 0/1 Knapsack
 
-![JavaScript](https://img.shields.io/badge/JavaScript-ES2020-F7DF1E?logo=javascript&logoColor=222) ![HTML5](https://img.shields.io/badge/HTML5-interface-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-responsive-1572B6?logo=css3&logoColor=white) ![Dependencies](https://img.shields.io/badge/dependency-none-2E8B57)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES2020-F7DF1E?logo=javascript&logoColor=222) ![HTML5](https://img.shields.io/badge/HTML5-interface-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-responsive-1572B6?logo=css3&logoColor=white) ![Dataset](https://img.shields.io/badge/dataset-local%20CSV-08727D)
 
-> Aplikasi web edukasi untuk memilih kombinasi pasien dengan skor prioritas simulasi tertinggi di bawah kapasitas bed-day terbatas, kemudian membandingkan cara iteratif dan rekursif bermemoisasi menyelesaikannya.
+> Aplikasi web pembelajaran untuk menentukan kombinasi pasien dengan skor prioritas simulasi tertinggi dalam kapasitas bed-day terbatas, sekaligus membandingkan algoritma iteratif dan rekursif bermemoisasi.
 
-**Deskripsi repositori:** `Aplikasi web 0/1 Knapsack untuk simulasi alokasi pasien, dengan input CSV, algoritma iteratif dan rekursif, tabel pengukuran, grafik, dan panduan belajar lengkap.`
+**Deskripsi repositori:** `Website edukasi alokasi pasien dengan algoritma 0/1 Knapsack, dataset Healthcare lokal, perbandingan iteratif dan rekursif bermemoisasi, tabel, grafik, serta panduan belajar.`
 
-> ⚠️ Skor prioritas merupakan asumsi untuk pembelajaran algoritma. Hasil aplikasi bukan rekomendasi medis, alat triase, atau keputusan klinis.
+> ⚠️ Skor prioritas di aplikasi adalah asumsi untuk belajar algoritma. Hasilnya bukan rekomendasi medis, alat triase, atau keputusan klinis.
 
 ## 🧭 Daftar isi
 
 - [Tentang proyek](#-tentang-proyek)
 - [Fitur](#-fitur)
-- [Kesesuaian tugas](#-kesesuaian-tugas)
-- [Cara memasang](#-cara-memasang)
+- [Kesesuaian tugas dan rubrik](#-kesesuaian-tugas-dan-rubrik)
+- [Cara memasang dan menjalankan](#-cara-memasang-dan-menjalankan)
 - [Cara menggunakan](#-cara-menggunakan)
-- [Format CSV](#-format-csv)
+- [Dataset lokal](#-dataset-lokal)
 - [Alur aplikasi](#-alur-aplikasi)
 - [Model dan kompleksitas](#-model-dan-kompleksitas)
 - [Struktur folder](#-struktur-folder)
@@ -23,125 +23,130 @@
 
 ## ✨ Tentang proyek
 
-Proyek ini mengikuti **Topik 103 — 0/1 Knapsack**, bidang **Kesehatan**, dengan contoh data dari [Healthcare Dataset (Kaggle)](https://www.kaggle.com/datasets/prasad22/healthcare-dataset). Setiap pasien diperlakukan sebagai item yang hanya bisa dipilih sekali. Lama rawat adalah bobot, kapasitas bed-day adalah batas, dan skor prioritas simulasi adalah nilai yang dimaksimalkan.
+AKA2 mengikuti **Topik 103 — 0/1 Knapsack**, bidang **Kesehatan**, dengan data Healthcare Dataset yang disimpan bersama source proyek. Setiap pasien adalah satu item yang dipilih atau dilewati. Lama rawat menjadi bobot, kapasitas bed-day menjadi batas, dan skor prioritas simulasi menjadi nilai yang dimaksimalkan.
 
-Dua implementasi menyelesaikan masalah yang sama:
+Proyek membandingkan dua cara menyelesaikan masalah yang sama:
 
-- **Iteratif bottom-up:** mengisi tabel dynamic programming dari kasus dasar hingga semua pasien.
-- **Rekursif top-down + memoization:** membandingkan keputusan ambil/lewati dan menyimpan hasil setiap state agar tidak dihitung berulang.
+- **Iteratif bottom-up:** mengisi tabel dynamic programming dari kasus dasar sampai semua pasien.
+- **Rekursif top-down dengan memoization:** mencoba keputusan ambil/lewati dan menyimpan jawaban state agar tidak dihitung ulang.
 
-Aplikasi berjalan di browser memakai HTML, CSS, dan JavaScript. Tidak memerlukan instalasi paket atau framework. CSV dibaca di perangkat pengguna dan tidak dikirim ke server.
+Aplikasi memakai HTML, CSS, dan JavaScript di browser. Dataset dibaca otomatis dari `data/healthcare_dataset.csv` pada origin yang sama dengan website; pengguna tidak perlu memilih atau mengunggah berkas. Proyek tidak memerlukan framework atau paket JavaScript tambahan.
 
 **Kelompok:** IF-49-01 · LDS  
 **Anggota:** 1012500125 — Muhamad Habibi Nur Rahman; 1012500395 — Aulya Zhalzabillah.
 
 ## 🎛️ Fitur
 
+- Dataset Healthcare lokal dimuat otomatis ketika website dibuka melalui server web.
 - Pilih metode iteratif atau rekursif bermemoisasi.
 - Atur jumlah pasien `n` dan kapasitas `W`.
-- Muat CSV, lihat konfirmasi nama file dan jumlah pasien.
-- Lihat nilai prioritas maksimum dan rincian pasien terpilih.
-- Bandingkan waktu, operasi sel/state, tabel, dan grafik.
-- Gunakan pola data dataset, ringan, dan padat untuk melihat perubahan state memoization.
-- Gunakan tampilan responsif pada laptop maupun ponsel.
+- Lihat skor optimum, kapasitas terpakai, jumlah pasien terpilih, waktu, serta rincian alokasi.
+- Bandingkan waktu kedua metode lewat tabel dan grafik.
+- Uji pola dataset, kasus ringan, dan kasus padat untuk mengamati jumlah state memoization.
+- Antarmuka responsif untuk laptop dan ponsel.
 
-## ✅ Kesesuaian tugas
+## ✅ Kesesuaian tugas dan rubrik
 
-| Kriteria pada dokumen tugas | Hasil di AKA2 |
-| --- | --- |
-| Antarmuka utama | ✅ Panel pengaturan, metrik hasil, grafik, dan rincian pasien |
-| Pilihan iteratif/rekursif | ✅ Dropdown metode |
-| Input size | ✅ `n` dapat diatur dari 1 hingga 1.000 pasien |
-| Tabel running time | ✅ Tabel waktu dan jumlah sel/state |
-| Grafik running time | ✅ Grafik dengan sumbu jumlah pasien dan waktu milidetik |
-| Analisis perbandingan | ✅ Dua pola benchmark serta uraian kompleksitas di panduan |
-| Kualitas presentasi | ✅ UI responsif, status CSV, README dan modul belajar terstruktur |
+Dokumen tugas meminta antarmuka utama, pilihan algoritma, input size, tabel perbandingan running time, dan visualisasi grafik. Komponen penilaian proyek juga dicocokkan dengan implementasi:
 
-Laporan formal yang disyaratkan dokumen tugas merupakan berkas terpisah untuk dikumpulkan melalui LMS. README dan modul teknis ini membantu mempelajari proyek, tetapi tidak menggantikan laporan tersebut.
+| Komponen penilaian | Bobot | Cek implementasi AKA2 |
+| --- | ---: | --- |
+| Implementasi algoritma iteratif | 25% | ✅ DP bottom-up, rekonstruksi pasien, dan pembandingan nilai optimum |
+| Implementasi algoritma rekursif | 25% | ✅ Take/skip top-down dengan memoization dan base case |
+| Berbagai ukuran input | 15% | ✅ `n` dapat diatur hingga 1.000; benchmark mencoba sampai 9 ukuran bertingkat |
+| Grafik running time | 10% | ✅ Dua seri waktu dari data pada tabel; sumbu n dan ms |
+| Analisis perbandingan | 15% | ✅ Waktu, operasi/state, kompleksitas waktu/ruang, dan skenario input dijelaskan |
+| Kualitas presentasi | 10% | ✅ UI responsif, dokumentasi terstruktur, status dataset, alur penggunaan |
 
-## 🚀 Cara memasang
+Persentase menunjukkan bobot rubrik, bukan klaim nilai akhir. Ketepatan perhitungan dan kualitas penjelasan perlu didemonstrasikan saat presentasi. **Laporan formal** yang diminta PDF tugas merupakan berkas terpisah untuk dikumpulkan melalui LMS; README dan modul ini tidak menggantikannya.
 
-### Unduh ZIP dari GitHub
+## 🚀 Cara memasang dan menjalankan
 
-1. Buka repositori lalu tekan **Code → Download ZIP**.
-2. Ekstrak ZIP ke folder yang mudah ditemukan, misalnya `Documents/AKA2`.
-3. Pastikan `index.html`, `style.css`, dan `script.js` berada bersama dalam satu folder.
-4. Buka `index.html` memakai Chrome, Edge, Firefox, atau Safari.
-5. Data simulasi langsung ditampilkan. Tidak ada langkah build atau instalasi tambahan.
+### Unduh ZIP
+
+1. Di GitHub, pilih **Code → Download ZIP**, lalu ekstrak folder.
+2. Pastikan folder `data/` dan file `data/healthcare_dataset.csv` tetap berada di dalam folder `AKA2` bersama `index.html`, `script.js`, dan `style.css`.
+3. Jalankan server web lokal dari folder `AKA2`.
+
+**macOS / Linux:**
+
+```bash
+cd /lokasi/folder/AKA2
+python3 -m http.server 8000
+```
+
+**Windows:**
+
+```powershell
+cd C:\lokasi\folder\AKA2
+py -m http.server 8000
+```
+
+4. Buka `http://localhost:8000` di browser. Biarkan jendela terminal server berjalan; tekan `Ctrl+C` untuk menghentikannya.
+5. Pastikan badge **Dataset Healthcare lokal aktif** terlihat. Dataset akan dimuat otomatis.
+
+> Membuka `index.html` langsung dengan alamat `file://` dapat diblokir aturan keamanan browser saat JavaScript meminta CSV. Gunakan server lokal di atas. Pada GitHub Pages, file CSV dibaca dari folder repository yang sama.
 
 ### GitHub Pages
 
-Untuk melihat aplikasi sebagai situs, aktifkan GitHub Pages pada repository dan arahkan ke branch/folder yang berisi `index.html`. Setelah dipublikasikan, buka alamat Pages yang diberikan GitHub.
+Aktifkan GitHub Pages pada repository dan pilih branch/folder yang memuat `index.html`. Sertakan folder `data/` beserta CSV dalam commit. Buka alamat Pages yang diberikan GitHub; dataset dimuat dari alamat relatif `data/healthcare_dataset.csv`.
 
 ## 🧑‍💻 Cara menggunakan
 
-1. Buka halaman. Data simulasi siap digunakan.
+1. Jalankan website melalui server lokal atau GitHub Pages. Tunggu sampai status dataset menyatakan aktif.
 2. Pilih **Algoritma solusi**: iteratif bottom-up atau rekursif memoization.
 3. Atur **Ukuran input (n)** dari 1 sampai 1.000 pasien.
 4. Atur **Kapasitas (W)** dari 5 sampai 200 bed-day.
-5. Untuk menggunakan data sendiri, pilih CSV lalu tekan **Muat dataset CSV**. Pastikan badge status menampilkan nama file dan jumlah pasien.
-6. Tekan **Cari alokasi pasien** untuk melihat nilai prioritas, kapasitas terpakai, jumlah pasien, waktu, dan rincian alokasi.
-7. Pilih **Pola data perbandingan**: `Dataset pasien`, `Kasus ringan rekursif`, atau `Kasus padat rekursif`.
-8. Tekan **Bandingkan waktu** untuk memperbarui grafik dan tabel pada ukuran input bertingkat sampai n.
-9. Baca grafik: sumbu X = jumlah pasien; sumbu Y = waktu rata-rata (ms); biru = iteratif dan jingga = rekursif. Cocokkan setiap titik dengan baris n yang sama pada tabel.
-10. Buka **Rincian pasien** untuk membaca bed-day, prioritas, dan status alokasi.
+5. Tekan **Cari alokasi pasien** untuk menghitung kombinasi optimum dan melihat ringkasan serta rincian pasien.
+6. Pilih **Pola data perbandingan**: `Dataset Healthcare lokal`, `Kasus ringan rekursif`, atau `Kasus padat rekursif`.
+7. Tekan **Bandingkan waktu** untuk memperbarui grafik dan tabel pada ukuran input sampai n.
+8. Baca grafik: sumbu X = jumlah pasien; sumbu Y = waktu rata-rata milidetik; biru = iteratif dan jingga = rekursif. Cocokkan titik dengan baris `n` yang sama di tabel.
+9. Buka **Rincian pasien** untuk membaca lama rawat, skor prioritas, dan status alokasi.
 
-Benchmark melakukan satu pemanasan dan lima pengukuran per titik, kemudian menampilkan rata-ratanya. Angka waktu dapat berbeda menurut perangkat dan beban browser.
+Benchmark melakukan satu pemanasan dan lima pengukuran per algoritma pada setiap titik, lalu menampilkan rata-rata waktu. Angka waktu dapat berubah menurut perangkat dan beban browser.
 
-## 📄 Format CSV
+## 📦 Dataset lokal
 
-CSV memiliki satu baris header dan setidaknya satu baris data. Urutan kolom bebas. Nama header dinormalisasi sebelum dicocokkan.
+File `data/healthcare_dataset.csv` berisi 55.500 baris data. Saat dibaca, aplikasi memproses paling banyak 1.000 baris pasien pertama agar ukuran input rekursif tetap praktis. Dataset dimuat otomatis melalui `fetch('data/healthcare_dataset.csv')` ketika halaman dibuka. Data diproses di browser dan tidak dikirim ke server lain.
 
-Kolom bobot yang dikenali: `weight`, `bed_day`, `bed_days`, `length_of_stay_days`, `length_of_stay`, `time_in_hospital`. Kolom nilai prioritas opsional: `value`, `priority`, `priority_score`.
+Aplikasi menggunakan kolom berikut:
 
-```csv
-Medical Condition,weight,priority
-Cancer,5,100
-Asthma,3,80
-Diabetes,8,50
-```
+| Kolom dataset | Penggunaan |
+| --- | --- |
+| `Name` | Label nama pasien pada rincian |
+| `Medical Condition` | Kondisi untuk konteks pasien |
+| `Date of Admission` | Awal perhitungan lama rawat |
+| `Discharge Date` | Akhir perhitungan lama rawat |
+| `Admission Type` | Dipetakan ke skor prioritas simulasi |
 
-Untuk Healthcare Dataset, aplikasi juga dapat menghitung lama rawat dari `Date of Admission`/`Admission Date` dan `Discharge Date`; `Admission Type` dipakai untuk prioritas simulasi. Label pasien dapat berasal dari `Medical Condition`, `Primary Diagnosis`, atau `Name`.
-
-| Tipe admisi | Skor simulasi |
-| --- | ---: |
-| Emergency | 100 |
-| Urgent | 80 |
-| Newborn | 70 |
-| Elective | 50 |
-| Selainnya atau kosong | 60 |
-
-Format tanggal ISO (`YYYY-MM-DD`) dan bulan/hari/tahun (`MM/DD/YYYY`, `MM-DD-YYYY`) dikenali. Bobot dan nilai harus bilangan bulat positif. Baris tidak valid dilewati dan paling banyak 1.000 pasien valid digunakan. Durasi rawat minimal satu bed-day.
+Bobot dihitung sebagai selisih tanggal keluar dan tanggal masuk dalam hari. Durasi nol dibuat minimal 1 bed-day. Skor simulasi: Emergency 100, Urgent 80, Newborn 70, Elective 50, dan jenis lain 60. Ini adalah asumsi demonstrasi, bukan penilaian klinis.
 
 ## 🔄 Alur aplikasi
 
 ```mermaid
 flowchart TD
-  A([Buka index.html]) --> B[Data simulasi siap]
-  B --> C{Pilih tindakan}
-  C -->|Muat CSV| D[Pilih berkas dan klik Muat dataset CSV]
-  D --> E[Parse dan validasi kolom/data]
-  E --> F{Ada pasien valid?}
-  F -->|Tidak| G[Tampilkan pesan; data lama dipertahankan]
-  F -->|Ya| H[Tampilkan badge file dan jumlah pasien]
-  H --> C
-  C -->|Cari alokasi| I[Pilih metode, n, W]
-  I --> J[Hitung optimum dan rekonstruksi pasien]
-  J --> K[Tampilkan ringkasan dan rincian]
-  C -->|Bandingkan| L[Ukur dua algoritma pada n bertingkat]
-  L --> M[Tampilkan tabel, operasi, dan grafik]
+  A([Buka website dari server]) --> B[Fetch CSV lokal di folder data]
+  B --> C[Parse header dan 1.000 baris pertama]
+  C --> D[Hitung bed-day dan skor simulasi]
+  D --> E[Tampilkan status dataset aktif]
+  E --> F{Pilih tindakan}
+  F -->|Cari alokasi| G[Pilih metode, n, dan W]
+  G --> H[Hitung optimum dan rekonstruksi pasien]
+  H --> I[Tampilkan metrik dan rincian]
+  F -->|Bandingkan waktu| J[Ukur iteratif dan rekursif pada n bertingkat]
+  J --> K[Tampilkan tabel operasi/waktu dan grafik]
 ```
 
 ## 🧮 Model dan kompleksitas
 
-Untuk pasien ke-i: `wᵢ` adalah bed-day, `vᵢ` adalah skor, `xᵢ` bernilai 0 atau 1, dan `W` adalah kapasitas.
+Untuk pasien ke-i: `wᵢ` adalah bed-day, `vᵢ` skor, `xᵢ` bernilai 0 atau 1, dan `W` kapasitas.
 
 ```text
 Maksimalkan   jumlah(vᵢ × xᵢ)
 Dengan syarat jumlah(wᵢ × xᵢ) ≤ W, xᵢ ∈ {0,1}
 ```
 
-`DP[i][c]` berarti nilai maksimum untuk `i` pasien pertama pada kapasitas `c`:
+`DP[i][c]` adalah nilai maksimum untuk `i` pasien pertama pada kapasitas `c`:
 
 ```text
 DP[0][c] = 0
@@ -149,53 +154,38 @@ Jika wᵢ > c: DP[i][c] = DP[i-1][c]
 Jika wᵢ ≤ c: DP[i][c] = max(DP[i-1][c], vᵢ + DP[i-1][c-wᵢ])
 ```
 
-### Iteratif
+**Iteratif:** mengisi tepat `n×(W+1)` sel, lalu backtracking O(n). Waktu O(nW), ruang tabel O(nW). Contoh `n=36`, `W=90`: `36×91=3.276` sel DP.
 
-Loop pasien berjalan `n` kali; loop kapasitas berjalan `W+1` kali (dari 0 sampai W). Jumlah sel yang dihitung adalah `n×(W+1)`. Setelah itu, rekonstruksi solusi memeriksa paling banyak n baris.
+**Rekursif dengan memoization:** state adalah `(indeks pasien, kapasitas sisa)`. Setiap state non-dasar dihitung sekali; waktu terburuk O(nW), ruang memo O(nW), dan stack O(n). Counter rekursif menghitung cache miss state non-dasar yang dikunjungi, sehingga nilainya berubah menurut data.
 
-```text
-Waktu: O(n(W+1) + n) = O(nW)
-Ruang tabel DP: (n+1)(W+1) = O(nW)
-Contoh n=36, W=90: 36×91 = 3.276 sel
-```
-
-### Rekursif dengan memoization
-
-Tanpa memoization, percabangan ambil/lewati dapat menghitung ulang state dan tumbuh mendekati `O(2ⁿ)`. Memo menyimpan jawaban setiap pasangan `(indeks pasien, kapasitas sisa)`, sehingga state non-dasar dihitung paling banyak sekali.
-
-```text
-Waktu terburuk: O(nW)
-Ruang memo: O(nW)
-Kedalaman stack: O(n)
-```
-
-Pada kasus ringan, bobot melebihi W dan sedikit state dijelajahi. Pada kasus padat, bobot 1 membuat banyak kapasitas sisa terjangkau. Nilai milidetik adalah pengukuran perangkat, bukan bukti kompleksitas asimtotik.
-
-Untuk perhitungan tangan yang lebih rinci, tabel keputusan, trace rekursif, serta penjelasan syntax per fungsi, buka modul **[Panduan Belajar AKA2 (Markdown)](Panduan_Belajar_AKA2.md)** atau **[Panduan Belajar AKA2 (PDF)](Panduan_Belajar_AKA2.pdf)**.
+Kolom operasi/state adalah ukuran kerja model, bukan seluruh instruksi mesin. Kolom milidetik mengukur waktu nyata di browser. Untuk trace, recurrence, dan source per fungsi, baca **[Panduan Belajar AKA2 (Markdown)](Panduan_Belajar_AKA2.md)** atau **[Panduan Belajar AKA2 (PDF)](Panduan_Belajar_AKA2.pdf)**.
 
 ## 🗂️ Struktur folder
 
 ```text
 AKA2/
+├── data/
+│   └── healthcare_dataset.csv
 ├── index.html
-├── style.css
 ├── script.js
+├── style.css
 ├── README.md
 ├── Panduan_Belajar_AKA2.md
 └── Panduan_Belajar_AKA2.pdf
 ```
 
-- `index.html` membentuk elemen UI dan tabel.
+- `data/healthcare_dataset.csv` adalah dataset lokal yang dimuat otomatis.
+- `index.html` membentuk antarmuka dan tabel.
+- `script.js` memuat dan memetakan dataset, menjalankan solver, benchmark, grafik, dan interaksi.
 - `style.css` mengatur font, warna, grid, tombol, tabel, dan tata letak responsif.
-- `script.js` mengelola CSV, dua solver, benchmark, grafik canvas, dan interaksi.
 - `Panduan_Belajar_AKA2.md` adalah naskah modul yang dapat diedit.
 - `Panduan_Belajar_AKA2.pdf` adalah modul untuk dibaca atau dicetak.
 
 ## ⚠️ Batasan dan referensi
 
-- Batas input adalah `n=1.000` dan `W=200` agar penggunaan browser tetap praktis.
-- Model menganggap pasien independen dan memakai bobot/nilai bulat; kondisi klinis nyata tidak dimodelkan.
-- Dataset CSV berada di memori halaman dan hilang ketika halaman dimuat ulang.
-- Hasil pengukuran bergantung browser, perangkat, dan beban sistem.
+- Batas data aktif `n=1.000` dan kapasitas `W=200` menjaga aplikasi praktis di browser.
+- Dataset harus disertakan di folder `data/`; website perlu dibuka melalui HTTP(S) agar `fetch()` dapat membaca berkas relatif.
+- Model menganggap pasien independen dan memakai bobot/skor bulat; kondisi klinis nyata tidak dimodelkan.
+- Waktu benchmark bergantung pada browser, perangkat, dan beban sistem.
 
 **Referensi:** Deskripsi Tugas Besar Analisis Kompleksitas Algoritma, Semester Ganjil 2026/2027; Topik 103 — 0/1 Knapsack, Kesehatan; [Healthcare Dataset (Kaggle)](https://www.kaggle.com/datasets/prasad22/healthcare-dataset).
