@@ -91,6 +91,8 @@ py -m http.server 8000
 
 Aktifkan GitHub Pages pada repository dan pilih branch/folder yang memuat `index.html`. Sertakan folder `data/` beserta CSV dalam commit. Buka alamat Pages yang diberikan GitHub; dataset dimuat dari alamat relatif `data/healthcare_dataset.csv`.
 
+Untuk deployment statis tersebut, kode tidak perlu diubah selama struktur folder dipertahankan. Python server hanya diperlukan saat berjalan lokal. File CSV dalam repository publik dapat diakses publik; jangan unggah data pasien pribadi atau rahasia.
+
 ## 🧑‍💻 Cara menggunakan
 
 1. Jalankan website melalui server lokal atau GitHub Pages. Tunggu sampai status dataset menyatakan aktif.
@@ -157,6 +159,8 @@ Jika wᵢ ≤ c: DP[i][c] = max(DP[i-1][c], vᵢ + DP[i-1][c-wᵢ])
 **Iteratif:** mengisi tepat `n×(W+1)` sel, lalu backtracking O(n). Waktu O(nW), ruang tabel O(nW). Contoh `n=36`, `W=90`: `36×91=3.276` sel DP.
 
 **Rekursif dengan memoization:** state adalah `(indeks pasien, kapasitas sisa)`. Setiap state non-dasar dihitung sekali; waktu terburuk O(nW), ruang memo O(nW), dan stack O(n). Counter rekursif menghitung cache miss state non-dasar yang dikunjungi, sehingga nilainya berubah menurut data.
+
+Counter state hanya menghitung cache miss. Implementasi juga menginisialisasi seluruh tabel memo `(n+1)×(W+1)`, sehingga waktu solver lengkap tetap `Θ(nW)` dan ruang memo `Θ(nW)` meskipun angka state pada pola ringan lebih kecil. Penurunan rumus dan contoh hitung menurut materi kuliah ada di panduan belajar.
 
 Kolom operasi/state adalah ukuran kerja model, bukan seluruh instruksi mesin. Kolom milidetik mengukur waktu nyata di browser. Untuk trace, recurrence, dan source per fungsi, baca **[Panduan Belajar AKA2 (Markdown)](Panduan_Belajar_AKA2.md)** atau **[Panduan Belajar AKA2 (PDF)](Panduan_Belajar_AKA2.pdf)**.
 

@@ -171,56 +171,186 @@ Keduanya menggunakan recurrence yang sama sehingga nilai optimum harus sama. Ite
 
 # 5. Kompleksitas: cara menghitung di kertas
 
-Gunakan `n` sebagai jumlah pasien dan `W` sebagai kapasitas integer. Kapasitas yang dihitung adalah 0, 1, ..., W, jadi terdapat `W+1` kolom. Pekerjaan pada satu sel diasumsikan konstan `O(1)`.
+Bagian ini mengikuti urutan analisis yang dipakai di materi Analisis Kompleksitas Algoritma S1 Informatika Telkom: tetapkan ukuran input, pilih operasi dasar, tentukan pengaruh bentuk data, tulis hitungan dalam bentuk penjumlahan atau recurrence, selesaikan hitungan, lalu sederhanakan dengan notasi asimtotik. Untuk AKA2, ukuran input memiliki **dua parameter**: `n` pasien dan kapasitas integer `W`. Keduanya perlu disebut; menyebut `n` saja dapat menyembunyikan biaya kapasitas.
 
-## Kompleksitas iteratif
+## 5.1 Urutan standar analisis
 
-Loop luar berjalan `n` kali. Loop dalam berjalan `W+1` kali. Maka jumlah operasi transisi tepat `n×(W+1)`.
+1. **Tentukan ukuran input.** Di proyek ini `n` adalah banyak pasien yang diproses dan `W` adalah kapasitas bed-day. Nilai bobot pasien juga memengaruhi state rekursif yang terjangkau.
+2. **Pilih operasi dasar.** Materi kuliah memilih operasi yang paling penting atau paling sering terjadi pada bagian terdalam. Counter AKA2 memakai satu **transisi sel DP** untuk iteratif dan satu **cache miss state non-dasar** untuk rekursif. Ini model kerja yang konsisten untuk perbandingan, bukan hitungan setiap instruksi mesin.
+3. **Periksa apakah hitungan hanya bergantung pada ukuran input.** Loop iteratif selalu mengunjungi semua sel. Jumlah state rekursif bergantung pula pada bobot, sehingga analisisnya perlu membahas kasus ringan, padat, dan terburuk.
+4. **Tuliskan hitungan.** Untuk loop gunakan sigma/penjumlahan. Untuk rekursi sederhana gunakan recurrence beserta kondisi awal. Untuk dynamic programming bermemo, hitung state berbeda yang benar-benar bisa dicapai.
+5. **Selesaikan dan sederhanakan.** Pertahankan hitungan eksak untuk memahami counter; sesudah itu gunakan O, Ω, atau Θ untuk menyatakan laju pertumbuhan saat ukuran membesar.
+6. **Pisahkan hitungan operasi dari waktu perangkat.** Pendekatan materi kuliah adalah `T(n) ≈ c_op × C(n)`: `C` adalah jumlah operasi dasar dan `c_op` waktu satu operasi pada mesin tertentu. Chart AKA2 mengukur waktu nyata dalam ms; angkanya dapat berubah karena perangkat dan browser.
 
-```text
-T_iteratif(n,W) = n × (W+1) × O(1) + O(n) untuk backtracking
-                 = O(n(W+1) + n)
-                 = O(nW)
+## 5.2 Iteratif: hitung loop dengan sigma
 
-Ruang tabel       = (n+1) × (W+1) angka
-                 = O(nW)
-```
-
-Penghilangan `+1` boleh dilakukan saat menyederhanakan asimtotik karena W positif. Namun saat menghitung jumlah sel sebenarnya, `+1` wajib ada karena kolom nol juga dihitung.
-
-**Contoh tampilan aplikasi:** `n=36`, `W=90`.
+Bagian terdalam mengunjungi setiap kapasitas `c=0,1,...,W` untuk setiap pasien `i=1,2,...,n`. Satu pasangan `(i,c)` mengisi satu sel/transisi. Formula penjumlahan dasar kuliah menyatakan jumlah bilangan satu dari batas bawah `l` sampai batas atas `u` adalah `u-l+1`.
 
 ```text
-Kolom kapasitas = 90+1 = 91
-Sel DP           = 36×91 = 3.276
-Kompleksitas     = O(nW)
+Untuk satu pasien i:
+  jumlah sel = Σ(c=0 sampai W) 1
+             = W - 0 + 1
+             = W+1
+
+Untuk n pasien:
+  C_iteratif(n,W) = Σ(i=1 sampai n) Σ(c=0 sampai W) 1
+                  = Σ(i=1 sampai n) (W+1)
+                  = (W+1) × Σ(i=1 sampai n) 1
+                  = n(W+1)
 ```
 
-Untuk contoh lain `n=177`, `W=200`: `177×201 = 35.577` sel DP.
+Langkah ketiga memakai aturan mengeluarkan konstanta dari sigma. Itulah cara formal menjelaskan dua loop bersarang: loop pasien dikalikan jumlah kapasitas di setiap pasien.
 
-## Kompleksitas recursive + memoization
+**Contoh dihitung di kertas, `n=4`, `W=8`:** ada 9 kapasitas, termasuk kapasitas 0. Setiap satu dari empat baris pasien mengisi 9 sel, jadi `4×9=36` transisi.
 
-Tanpa memoization, dua pilihan pada setiap pasien dapat mengulang cabang yang sama, sehingga jumlah panggilan tumbuh mendekati `O(2^n)`. Itu bukan batas implementasi yang dipakai. Dengan memoization, state dibedakan oleh indeks pasien dan kapasitas sisa. Banyak state non-dasar paling banyak `n×W`.
+**Contoh nilai awal aplikasi, `n=36`, `W=90`:** `90+1=91` kapasitas per pasien; `36×91=3.276` transisi. Baris DP juga mempunyai baris dasar `i=0`, sehingga ruang tabel yang dialokasikan adalah `(36+1)×(90+1)=37×91=3.367` angka. Baris dasar termasuk ruang, tetapi bukan bagian dari 3.276 transisi yang dihitung counter.
+
+Untuk `n=177`, `W=200`, counter tepat `177×201=35.577`. Backtracking menelusuri paling banyak n pasien, jadi tambahan waktunya O(n); ia tidak menaikkan counter `operations` di kode.
+
+### Membuktikan kelas asimtotik iteratif
+
+Untuk `n≥1` dan `W≥1`:
 
 ```text
-Waktu terburuk = O(nW)
-Ruang memo     = O(nW)
-Stack rekursi  = O(n)
+nW ≤ n(W+1) ≤ 2nW
 ```
 
-Jumlah aktual state bergantung pada bobot. State counter pada AKA2 menambah satu setiap state non-dasar baru yang mengalami cache miss. Cache hit dan state dasar tidak ditambah.
+Batas kiri menggunakan `W+1≥W`. Batas kanan benar karena `W+1≤2W` untuk `W≥1`. Jadi konstanta bawah `c₁=1` dan konstanta atas `c₂=2` membuktikan `C_iteratif(n,W) ∈ Θ(nW)`. Dengan demikian juga berlaku `O(nW)` sebagai batas atas dan `Ω(nW)` sebagai batas bawah. Pada kode, DP menggunakan `(n+1)×(W+1)` slot; ruangnya juga `Θ(nW)`.
 
-### Hitung skenario khusus pada n=36, W=90
+Jangan hilangkan `+1` saat mencari jumlah sel eksak: kapasitas nol memang dilewati loop. Saat menyatakan kelas asimtotik, `W+1` dan `W` memiliki laju yang sama untuk W positif, sehingga `n(W+1)` disederhanakan menjadi `Θ(nW)`.
 
-- **Kasus ringan:** semua bobot `W+1=91`. Pasien tidak pernah muat. Fungsi menghitung satu state untuk tiap pasien, lalu mencapai base case. Jumlah state non-dasar = 36.
-- **Kasus padat:** semua bobot 1. Karena W=90 dan hanya ada 36 pasien, pada kedalaman i kapasitas yang mungkin adalah 90, 89, ..., `90-i`; jumlah state pada level i adalah `i+1`. Totalnya `1+2+...+36 = 36×37/2 = 666` state non-dasar.
-- **Iteratif untuk kedua kasus:** tetap mengunjungi `36×91 = 3.276` sel karena loop-nya selalu mengisi semua kapasitas.
+## 5.3 Rekursif: recurrence nilai dan jumlah state berbeda
 
-Contoh ini menunjukkan jumlah pekerjaan aktual recursive dapat berbeda tergantung data. Batas terburuknya tetap `O(nW)`.
+Sebelum menghitung kompleksitas, tulis pertanyaan yang dijawab fungsi `best(i,c)`: nilai maksimum mulai dari pasien indeks `i` ketika kapasitas tersisa `c`. Jika bobot pasien ke-i adalah `wᵢ` dan nilainya `vᵢ`, recurrence **nilai optimum** adalah:
 
-## Catatan pseudo-polynomial
+```text
+F(i,c) = 0                                      jika i=n atau c=0
+F(i,c) = F(i+1,c)                              jika wᵢ>c
+F(i,c) = max(F(i+1,c), vᵢ+F(i+1,c-wᵢ))         jika wᵢ≤c
+```
 
-0/1 Knapsack dynamic programming disebut pseudo-polynomial karena kompleksitas bergantung pada **nilai angka kapasitas W**, bukan hanya banyak bit yang diperlukan untuk menuliskan W. Jika W dibuat sangat besar, tabel juga membesar.
+Dua baris terakhir adalah keputusan lewati dan ambil. Keduanya mengarah ke indeks pasien berikutnya. Kondisi `i=n` atau `c=0` menghentikan rekursi. Catatan penting: `F` menghitung **nilai solusi**, bukan jumlah instruksi. Untuk menghitung kerja, lihat berapa banyak state baru yang dihitung.
+
+Karena memo key-nya pasangan `(i,c)`, state non-dasar hanya mungkin memiliki `0≤i<n` dan `1≤c≤W`. Setiap state baru ditandai satu kali oleh `operations++`; pemanggilan berikutnya untuk pasangan sama mengambil jawaban cache. Misalkan `S` adalah himpunan state non-dasar yang benar-benar terjangkau:
+
+```text
+C_miss(n,W,data)
+  = Σ(i=0 sampai n-1) Σ(c=1 sampai W) I((i,c) ada di S)
+  = jumlah state non-dasar berbeda yang mengalami cache miss
+  ≤ Σ(i=0 sampai n-1) Σ(c=1 sampai W) 1
+  = nW
+```
+
+`I(...)` bernilai 1 jika state itu terjangkau dan 0 jika tidak. Inilah alasan jumlah cache miss paling banyak `nW`, bukan `2ⁿ`: memo membuat setiap pasangan state hanya dihitung pertama kali. Pemanggilan rekursif dan cache hit masih memiliki biaya konstan, tetapi jumlah panggilan yang keluar dari state yang dihitung tetap sebanding dengan jumlah state; semuanya masuk batas O(nW).
+
+### Kasus ringan dan padat
+
+- **Kasus ringan yang dibuat aplikasi:** setiap `weight=W+1`, sehingga pasien tidak muat. Dari `best(0,W)` hanya cabang lewati yang dipanggil. State baru adalah `(0,W),(1,W),...,(n-1,W)`, tepat n cache miss. Untuk `n=36`, hasilnya 36 state.
+- **Kasus padat:** setiap bobot 1. Jika `W≥n`, pada tingkat indeks `i` kapasitas yang dapat dicapai adalah `W,W-1,...,W-i`; jumlahnya `i+1`. Maka:
+
+```text
+C_padat(n,W) = Σ(i=0 sampai n-1) (i+1)
+             = 1+2+...+n
+             = n(n+1)/2
+
+n=36, W=90:
+C_padat = 36×37/2 = 666 state
+```
+
+Jika `n>W` dan semua bobot 1, tingkat awal memiliki `i+1` state sampai i mencapai W; setelah itu ada paling banyak W kapasitas positif per tingkat. Rumusnya `Σ(i=0 sampai W-1)(i+1) + (n-W)W = W(W+1)/2+(n-W)W`. Ini menunjukkan `n` dan `W` sama-sama membatasi state.
+- **Batas kasus terburuk:** paling banyak n indeks pasien dikali W kapasitas positif, sehingga `C_miss≤nW`. Batas ini ketat secara asimtotik untuk keluarga input padat: jika `n≥2W` dan bobot semua pasien 1, sedikitnya `(n-W)W≥nW/2` state dapat dicapai; batas atas dan bawah sama-sama proporsional terhadap `nW`. Jadi kasus terburuk cache miss adalah `Θ(nW)`.
+- **Best/worst/average:** untuk iteratif, counter sel DP sama pada semua data dengan n dan W sama, jadi best = worst = `n(W+1)` untuk metrik itu. Untuk cache miss rekursif, pola bobot mengubah hitungan: skenario ringan mendekati nilai minimum n, pola padat dapat mendekati batas `nW`. Secara umum, jika tiap input `x` memiliki peluang `P(x)`, maka `C_avg(n,W)=Σ_x P(x)C(x)`; bila q input dianggap sama peluangnya, `C_avg=(1/q)Σ_x C(x)`. Aplikasi tidak menetapkan distribusi peluang pasien, sehingga tidak mengklaim average-case formal. Rerata lima pengukuran waktu di aplikasi adalah rerata pengulangan pada input yang sama, bukan average-case atas semua input.
+
+### Bedakan counter state dan waktu total program
+
+Counter recursive `operations` hanya menunjukkan cache miss state non-dasar. Namun kode juga membuat memo ukuran penuh dengan `n+1` baris dan `W+1` kolom, lalu mengisi setiap kolom dengan `-1`. Inisialisasi memo memerlukan `Θ(nW)` waktu dan ruang, meskipun skenario ringan hanya menghasilkan n cache miss. Jadi:
+
+```text
+biaya evaluasi state yang terlihat = C_miss, dengan n ≤ C_miss ≤ nW
+biaya inisialisasi memo            = Θ(nW)
+biaya total solver recursive       = Θ(nW) pada implementasi ini
+ruang memo                         = Θ(nW)
+ruang call stack                   = O(n)
+```
+
+Ini penting ketika membaca tabel: angka **State rekursif** adalah counter model state, bukan semua kerja fungsi dan bukan prediksi langsung waktu ms. Waktu benchmark mengukur fungsi solver lengkap termasuk inisialisasi memo, pemanggilan fungsi, cache lookup, dan rekonstruksi. Recursive dapat memiliki counter lebih kecil tetapi waktunya tetap dipengaruhi biaya tambahan tersebut.
+
+## 5.4 Cara materi kuliah menyelesaikan penjumlahan
+
+Beberapa rumus dasar yang dipakai dalam analisis loop:
+
+```text
+Σ(i=l sampai u) 1 = u-l+1
+Σ(i=1 sampai n) i = n(n+1)/2
+Σ c·f(i) = c·Σ f(i)
+Σ (f(i)+g(i)) = Σf(i)+Σg(i)
+```
+
+Untuk memahami loop bertingkat, hitung loop terdalam untuk satu nilai loop luar, lalu jumlahkan atas loop luar. Contoh proyek: jumlah kapasitas untuk satu pasien `Σ(c=0..W)1=W+1`; ulangi untuk n pasien, sehingga total `Σ(i=1..n)(W+1)=n(W+1)`. Untuk pola bobot satu, jumlah state tiap tingkat berubah-ubah, maka jumlahkan `1+2+...+n` dan pakai rumus segitiga. Cara ini sama dengan slide analisis algoritma iteratif Telkom yang menjumlahkan banyak perbandingan pada loop bersarang.
+
+## 5.5 O, Ω, dan Θ: batas atas, bawah, dan ketat
+
+Untuk fungsi non-negatif `g(n,W)` dan pembanding `f(n,W)`, konsepnya:
+
+- `g ∈ O(f)` jika ada konstanta `c>0` sehingga `g≤c·f` untuk ukuran input yang cukup besar. Ini **batas atas**, bukan sinonim kata “worst case”.
+- `g ∈ Ω(f)` jika ada konstanta `c>0` sehingga `g≥c·f` untuk ukuran input yang cukup besar. Ini **batas bawah**.
+- `g ∈ Θ(f)` jika ada `c₁,c₂>0` sehingga `c₁f≤g≤c₂f` untuk ukuran input yang cukup besar. Artinya laju pertumbuhan ketat.
+
+Contoh pembuktian proyek di atas memakai `c₁=1`, `c₂=2` untuk `nW≤n(W+1)≤2nW`, maka sel DP iteratif `Θ(nW)`. Untuk jumlah cache miss recursive, `C≤nW` membuktikan `O(nW)`. Untuk menyebut batas **worst-case**-nya Θ(nW), tambahkan keluarga kasus padat saat `n≥2W`, yang memberi `C≥nW/2`; gabungkan `nW/2≤C≤nW`.
+
+Ketika menyederhanakan polinom, konstanta pengali dan suku berderajat lebih rendah tidak menentukan laju pertumbuhan terbesar. Misalnya `(n²+n)/2` adalah `Θ(n²)`, sebab saat n membesar suku kuadrat mendominasi. Tetapi konstanta dan suku lebih kecil tetap dipertahankan saat menghitung hasil operasi persis seperti 3.276 sel.
+
+Urutan kelas pertumbuhan yang umum dibahas di materi: konstanta, logaritma, linear, `n log n`, kuadratik, kubik, polinomial derajat lebih tinggi, lalu eksponensial. Kompleksitas knapsack `O(nW)` polinomial terhadap nilai numerik W, tetapi **pseudo-polynomial** terhadap panjang bit kapasitas: bila W ditulis dengan b bit, nilainya bisa sampai sekitar `2ᵇ`, sehingga tabel bergantung pada angka W, bukan hanya b.
+
+## 5.6 Metode analisis rekursif lain di materi dan kapan dipakai
+
+Materi recursive Telkom menyarankan: tentukan ukuran input, operasi dasar, kasus, recurrence dan kondisi awal, lalu selesaikan recurrence. Ada beberapa cara yang berguna untuk belajar.
+
+### Ekspansi/substitusi dan pembuktian induksi
+
+Untuk rekursi satu cabang `C(n)=C(n-1)+1`, dengan `C(0)=0`, buka recurrence bertahap:
+
+```text
+C(n) = C(n-1)+1
+     = C(n-2)+2
+     = C(n-k)+k
+     = C(0)+n
+     = n
+```
+
+Induksi mengecek hasilnya: basis `C(0)=0`; andaikan `C(k)=k`; maka `C(k+1)=C(k)+1=k+1`. Jadi `C(n)=n`, dengan kelas `Θ(n)`. Pola ini juga membantu memahami panjang satu rantai pemanggilan `best`: indeks maju satu pasien tiap langkah, sehingga kedalaman stack paling banyak n+1, yaitu O(n).
+
+### Substitusi peubah untuk input yang menyusut dengan pembagian
+
+Di materi, recurrence seperti `T(n)=T(n/2)+1` diasumsikan `n=2ᵏ`. Ambil `k=log₂n` dan definisikan `S(k)=T(2ᵏ)`. Maka `S(k)=S(k-1)+1`; ekspansi memberi `S(k)=S(0)+k`, sehingga `T(n)=Θ(log n)`. Teknik ini cocok ketika ukuran submasalah menyusut dengan rasio tetap. **Itu bukan recurrence solver AKA2**: indeks pasien bertambah satu dan kapasitas berkurang menurut bobot item, bukan selalu dibagi dua.
+
+### Persamaan karakteristik dan rekursi tanpa memo sebagai pembanding
+
+Persamaan karakteristik menyelesaikan recurrence linear dengan koefisien konstan. Contoh pembanding, rekursi ambil/lewati **tanpa memo** pada kasus saat dua cabang terus berjalan memiliki model biaya `R(n)=2R(n-1)+1`, dengan `R(0)=0`. Ekspansi memberi:
+
+```text
+R(n) = 2R(n-1)+1
+     = 2²R(n-2)+(2+1)
+     = 2ᵏR(n-k)+(2ᵏ-1)
+     = 2ⁿR(0)+(2ⁿ-1)
+     = 2ⁿ-1
+```
+
+Maka biaya itu `Θ(2ⁿ)`. Cara karakteristik memberi hasil sama: homogenisasi memiliki akar `r=2`, suku konstan non-homogen memberi akar `r=1`, sehingga solusi berbentuk `A·2ⁿ+B`. Dari `R(0)=0` dan `R(1)=1`, didapat `A=1`, `B=-1`, jadi `R(n)=2ⁿ-1`. Contoh ini **menjelaskan mengapa memo diperlukan**, bukan analisis kode recursive AKA2.
+
+Kode AKA2 memakai memo dan state dua parameter `(i,c)`. Dua cabang dapat mencapai state sama; setelah state itu tersimpan, kunjungan berikutnya tidak menghitung subpohon lagi. Karena itu tidak tepat menganalisis kode yang ada dengan `2R(n-1)+1`. Untuk kode ini, jumlahkan state berbeda `M_i` di seluruh n tingkat dan gunakan `M_i≤W`, sehingga total cache miss `≤nW`. Kode juga menginisialisasi seluruh tabel memo, sehingga waktu lengkapnya `Θ(nW)` seperti dijelaskan di atas.
+
+Materi juga membahas recurrence linear non-homogen `a₀tₙ+...+aₖtₙ₋ₖ=bⁿp(n)`: derajat `d` pada polinom p membuat faktor karakteristik tambahan `(r-b)^(d+1)`. Teknik ini penting untuk recurrence satu variabel seperti Fibonacci, factorial, atau metode pembagian dan penaklukan, tetapi bukan alat utama menghitung state knapsack bermemo. Untuk AKA2, metode yang paling tepat adalah hitung sel iteratif dengan sigma dan hitung state memo berbeda dengan batas jumlah state.
+
+## 5.7 Peta materi kuliah ke perhitungan AKA2
+
+| Materi terlampir | Gagasan analisis | Pemakaian di AKA2 |
+| --- | --- | --- |
+| `[AKA] 01a_Time Complexity_ID.pdf` | Ukuran input, operasi dasar, `C(n)`, aproksimasi `T≈c_opC`, perbandingan efisiensi | Memilih n dan W; menafsirkan `operations` sebagai model kerja dan ms sebagai waktu terukur |
+| `iteratif-TELU.pdf` | Hitung iterasi loop, sigma, aturan jumlah, kasus terbaik/terburuk/rata-rata | Menurunkan `Σ_iΣ_c1=n(W+1)` dan jumlah state pola padat |
+| `asymtotic notation-TELU.pdf` | Definisi batas O, Ω, Θ, konstanta dan suku dominan | Membuktikan sel iteratif Θ(nW) dan batas state rekursif |
+| `[AKA] 03a_Mathematical Analysis of Recursive_ID.pdf` | Operasi dasar rekursif, kondisi awal, ekspansi, substitusi, induksi, karakteristik, peubah variabel | Menjelaskan rantai rekursi dan membandingkan recurrence sederhana dengan memo knapsack |
+| `[AKA] 03b_Mathematical Analysis of Recursive_ID.pdf` | Recurrence homogen/non-homogen dan karakteristik akar berulang | Referensi metode recurrence lain; dijelaskan batas kecocokannya untuk algoritma AKA2 |
 
 # 6. Pengukuran waktu dan pola input
 
@@ -260,6 +390,12 @@ Ukuran benchmark dibuat dari `n^(i/8)` untuk `i=0..8`, dibulatkan, lalu nilai ya
 
 4. Buka `http://localhost:8000` di browser. Tunggu status **Dataset Healthcare lokal aktif**.
 5. Untuk GitHub Pages, sertakan folder `data/` dan buka situs melalui alamat Pages. File dibaca otomatis.
+
+### Saat website di-deploy ke publik
+
+Jika folder proyek diunggah utuh ke hosting statis seperti GitHub Pages, **kode HTML/CSS/JavaScript tidak perlu diubah** selama `index.html`, `script.js`, `style.css`, dan `data/healthcare_dataset.csv` tetap berada pada struktur folder yang sama. `fetch('data/healthcare_dataset.csv')` memakai alamat relatif di situs yang sama. Pada hosting publik, jalankan situs dari URL hosting dan tidak perlu menjalankan `python3 -m http.server`; Python hanya untuk server lokal. Jika host menaruh halaman pada subfolder atau mengubah rute berkas, pastikan lokasi CSV relatif terhadap halaman tetap benar.
+
+Seluruh perhitungan tetap berlangsung di browser pengunjung. CSV di folder publik dapat diunduh siapa pun yang membuka situs, jadi jangan taruh data pasien pribadi/rahasia di repository publik. Waktu benchmark di hosting juga bisa berbeda karena browser, perangkat, dan koneksi pengguna.
 
 ## Jika dibuka sebagai file bermasalah
 
